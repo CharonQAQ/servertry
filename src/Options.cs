@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using System.Windows.Markup;
 using System.Windows.Interop;
+using System.Windows.Shell;
 using System.Windows.Forms.Integration;
 using System.Reflection;
 using System.Collections.Generic;
@@ -25,9 +26,33 @@ internal sealed class SettingsLayout
     readonly ScaleTransform fit=new ScaleTransform();
     HwndSource source;
     bool queued,closed;
-    bool? compact;
+    internal static readonly string[] Pages={"Home","LightTab","ScheduleTab","PhysicalTab","Inspect","RemoteTab","KeysTab"};
+    bool initialized;
+    double lastWidth,lastHeight;
+    [StructLayout(LayoutKind.Sequential)]
+    struct Limits {
+        internal int reservedX,reservedY,maxW,maxH,x,y,minW,minH,trackW,trackH;
+    }
     internal SettingsLayout(Window window){
         view=window;
+        WindowChrome.SetWindowChrome(view,new WindowChrome{
+            CaptionHeight=38,ResizeBorderThickness=new Thickness(6),GlassFrameThickness=new Thickness(1),
+            CornerRadius=new CornerRadius(8),UseAeroCaptionButtons=false
+        });
+        WindowChrome.SetIsHitTestVisibleInChrome(Item<StackPanel>("TitleActions"),true);
+        Item<Button>("Minimize").Click+=delegate{view.WindowState=WindowState.Minimized;};
+        Item<Button>("Maximize").Click+=delegate{
+            view.WindowState=view.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
+        };
+        Item<Button>("CloseWindow").Click+=delegate{view.Close();};
+        view.StateChanged+=delegate{
+            bool full=view.WindowState==WindowState.Maximized;
+            var btn=Item<Button>("Maximize");
+            btn.Content=full?"\uE923":"\uE922";
+            string label=full?"向下还原":"最大化";
+            btn.ToolTip=label;System.Windows.Automation.AutomationProperties.SetName(btn,label);
+            Refresh();
+        };
         Item<Grid>("LayoutRoot").LayoutTransform=fit;
         view.SourceInitialized+=delegate{
             source=(HwndSource)PresentationSource.FromVisual(view);
@@ -44,6 +69,15 @@ internal sealed class SettingsLayout
     }
     T Item<T>(string name) where T:FrameworkElement{return (T)view.FindName(name);}
     IntPtr Hook(IntPtr hwnd,int msg,IntPtr w,IntPtr l,ref bool handled){
+        if(msg==0x24 && l!=IntPtr.Zero){
+            var screen=System.Windows.Forms.Screen.FromHandle(hwnd);
+            var limits=(Limits)Marshal.PtrToStructure(l,typeof(Limits));
+            limits.x=screen.WorkingArea.Left-screen.Bounds.Left;
+            limits.y=screen.WorkingArea.Top-screen.Bounds.Top;
+            limits.maxW=screen.WorkingArea.Width;limits.maxH=screen.WorkingArea.Height;
+            Marshal.StructureToPtr(limits,l,false);
+            handled=true;
+        }
         // Let WPF process the DPI change before reading the device transform.
         if(msg==0x02e0 || msg==0x007e || msg==0x001a || msg==0x0232)Refresh();
         return IntPtr.Zero;
@@ -57,12 +91,24 @@ internal sealed class SettingsLayout
         queued=true;
         view.Dispatcher.BeginInvoke(DispatcherPriority.Loaded,(Action)delegate{
             queued=false;
-            if(closed || !view.IsVisible || view.WindowState!=WindowState.Normal ||
+            if(closed || !view.IsVisible || view.WindowState==WindowState.Minimized ||
                 source==null || source.IsDisposed || source.CompositionTarget==null)return;
             var area=System.Windows.Forms.Screen.FromHandle(source.Handle).WorkingArea;
             var device=source.CompositionTarget.TransformToDevice;
             if(area.Width<100 || area.Height<100 || device.M11<=0 || device.M22<=0)return;
             Arrange(area.Width/device.M11,area.Height/device.M22);
+            // A maximized HWND can extend beyond the work area by its resize frame.
+            var root=Item<Grid>("LayoutRoot");
+            if(view.WindowState==WindowState.Maximized){
+                Bounds full;
+                if(GetWindowRect(source.Handle,out full)){
+                    root.Margin=new Thickness(
+                        Frame(area.Left-full.Left,device.M11),Frame(area.Top-full.Top,device.M22),
+                        Frame(full.Right-area.Right,device.M11),Frame(full.Bottom-area.Bottom,device.M22));
+                }
+                return;
+            }
+            root.Margin=new Thickness(0);
             view.UpdateLayout();
             Bounds b;
             if(closed || source.IsDisposed || !GetWindowRect(source.Handle,out b))return;
@@ -72,22 +118,44 @@ internal sealed class SettingsLayout
                 SetWindowPos(source.Handle,IntPtr.Zero,x,y,0,0,0x0015); // no resize, z-order or activation
         });
     }
+    internal static double Frame(int pixels,double dpi){
+        return Math.Min(18,Math.Max(0,Math.Ceiling(pixels/dpi)));
+    }
     internal static int KeepVisible(int pos,int size,int min,int max){
         return Math.Max(min,Math.Min(pos,max-size));
     }
     internal void Arrange(double width,double height){
-        double cap=Math.Min(470,Math.Floor(width)-16);
-        view.MaxHeight=Math.Max(1,Math.Floor(height)-16);
-        view.Width=Math.Max(1,cap);
-        // Use normal-size text and reflow first. Only exceptionally narrow
-        // desktops need further reduction to keep the longest controls usable.
-        double scale=Math.Max(0.1,Math.Min(1,(cap-12)/344));
+        double limitW=Math.Max(1,Math.Floor(width)-16),limitH=Math.Max(1,Math.Floor(height)-16);
+        if(!initialized || lastWidth!=limitW || lastHeight!=limitH){
+            view.MinWidth=Math.Min(500,limitW);view.MinHeight=Math.Min(360,limitH);
+            if(!initialized || !view.IsVisible || view.WindowState==WindowState.Normal){
+                view.Width=Math.Min(limitW,initialized && view.IsVisible?view.Width:1024);
+                view.Height=Math.Min(limitH,initialized && view.IsVisible?view.Height:720);
+            }
+            lastWidth=limitW;lastHeight=limitH;initialized=true;
+        }
+        if(view.WindowState==WindowState.Normal && view.Width>limitW)view.Width=limitW;
+        if(view.WindowState==WindowState.Normal && view.Height>limitH)view.Height=limitH;
+        double cap=view.WindowState==WindowState.Maximized?width:Math.Min(limitW,view.Width);
+        double scale=Math.Max(.1,Math.Min(1,(cap-8)/362));
         fit.ScaleX=fit.ScaleY=scale;
-        bool narrow=cap<470;
-        Item<Grid>("Header").Height=44;
-        if(compact==narrow)return;
-        compact=narrow;
-        Item<StackPanel>("Cards").Margin=narrow?new Thickness(9,9,9,10):new Thickness(17,10,17,14);
+        double available=cap/scale;
+        bool top=available<550,icons=available<775;
+        double rail=top?0:icons?64:Math.Min(312,Math.Floor(available*.305));
+        var body=Item<Grid>("Body");
+        body.ColumnDefinitions[0].Width=new GridLength(rail);
+        var side=Item<Grid>("Sidebar");
+        Grid.SetRow(side,top?0:1);Grid.SetColumnSpan(side,top?2:1);
+        side.Margin=top?new Thickness(9,0,9,8):icons?new Thickness(8,3,6,10):new Thickness(16,3,12,16);
+        var nav=Item<UniformGrid>("NavItems");
+        nav.Rows=top?1:7;nav.Columns=top?7:1;
+        foreach(var page in Pages)Item<Button>(page).Padding=icons?new Thickness(0):new Thickness(12,0,12,0);
+        bool narrow=available-rail<505;
+        Item<Grid>("ContentArea").Margin=top?new Thickness(10,0,0,0):new Thickness(10,0,4,0);
+        Item<TextBlock>("PageTitle").FontSize=top?22:28;
+        Item<StackPanel>("Cards").Margin=new Thickness(0,0,narrow?8:24,14);
+        Item<Border>("Footer").Margin=new Thickness(0,0,narrow?8:24,0);
+        Item<TextBlock>("Hint").Visibility=narrow?Visibility.Collapsed:Visibility.Visible;
         Item<UniformGrid>("Presets").Columns=narrow?4:7;
         Item<UniformGrid>("TimeInputs").Columns=narrow?1:2;
         foreach(var name in new[]{"Rules","RemoteBadge","ManualActions","Reconnect","ServerTime"}){
@@ -125,7 +193,7 @@ internal sealed partial class OptionsForm
     string result="";
     readonly Dictionary<int,Button> presets = new Dictionary<int,Button>();
     static Brush Tint(string hex){var b=(SolidColorBrush)new BrushConverter().ConvertFromString(hex);b.Freeze();return b;}
-    static readonly Brush blue=Tint("#087664"), muted=Tint("#395E56"), soft=Tint("#E9F1EF"), mint=Tint("#79E6D5"), gold=Tint("#FFDA8B");
+    static readonly Brush blue=Tint("#104B5D"), muted=Tint("#51545A"), soft=Tint("#FCFCFD");
     internal T Find<T>(string name) where T:FrameworkElement {return (T)View.FindName(name);}
     Button Btn(string name){return Find<Button>(name);}
     TextBox Input(string name){return Find<TextBox>(name);}
@@ -148,7 +216,7 @@ internal sealed partial class OptionsForm
         SelectMode(watching);
         foreach(int v in new int[]{1,3,5,10,15,30,60}){
             int n=v;
-            var b=new Button{Content=n+" 分",Margin=new Thickness(3,0,3,0),Padding=new Thickness(0),FontSize=12,Height=30};
+            var b=new Button{Content=n+" 分",Margin=new Thickness(3,0,3,0),Padding=new Thickness(0),FontSize=13,Height=32};
             presets.Add(n,b);
             Find<System.Windows.Controls.Primitives.UniformGrid>("Presets").Children.Add(b);
             b.Click+=delegate{ SetTime(n*60); };
@@ -261,19 +329,7 @@ internal sealed partial class OptionsForm
     }
     internal void ShowPage(bool server){
         if(tryingRoute || testing)return;
-        if(!openingLive && server && ReadTime()==0){Input("Minutes").Focus();return;}
-        if(!server && ReadServer()==0){Input("ServerMinutes").Focus();return;}
-        Navigate(false,true);
-        Find<FrameworkElement>("RoutePanel").Visibility=server?Visibility.Visible:Visibility.Collapsed;
-        Find<FrameworkElement>("PhysicalPanel").Visibility=server?Visibility.Collapsed:Visibility.Visible;
-        Btn("Inspect").Background=server?Brushes.White:Brushes.Transparent;
-        Btn("PhysicalTab").Background=server?Brushes.Transparent:Brushes.White;
-        Btn("Inspect").Foreground=server?blue:muted;
-        Btn("PhysicalTab").Foreground=server?muted:blue;
-        Txt("Hint").Text=server?"Ctrl + Alt + Shift + F10 退出接管":"按 Esc 或双击左键恢复画面";
-        Find<ScrollViewer>("PageScroll").ScrollToTop();
-        if(server)ScanRoute(null);else RouteLabel();
-        if(PageChanged!=null && !openingLive)PageChanged();
+        SelectPage(server?"Inspect":"PhysicalTab");
     }
     int ReadServer(){
         int n;
@@ -300,8 +356,8 @@ internal sealed partial class OptionsForm
     }
     internal void ScanRoute(string message){
         RouteLabel();
-        Find<Border>("StatusCard").Background=Tint("#EDF6F3");
-        Txt("RouteState").Foreground=Tint("#183B37");
+        Find<Border>("StatusCard").Background=Tint("#EFF2F7");
+        Txt("RouteState").Foreground=Tint("#1C2634");
         var plan=DisplayPlan.Inspect(new DisplayApi());
         inspectedKey=plan.Key;
         if(!plan.Ready || testedKey!=plan.Key)testedKey=null;
@@ -352,6 +408,7 @@ internal sealed partial class OptionsForm
     static readonly Brush warm=Tint("#FFF3E0"),good=Tint("#E4F7F1"),warning=Tint("#91440E"),green=Tint("#12654F");
     void RouteBusy(bool busy){
         tryingRoute=busy;
+        Find<UniformGrid>("NavItems").IsEnabled=!busy;
         Find<FrameworkElement>("RoutePanel").IsEnabled=!busy;
         foreach(string id in new[]{"Home","LightTab","Inspect","PhysicalTab","Scan","Trial","Test","Save","DisableRoute","EnableRoute","StartRoute","Reconnect","Legacy"})
             Btn(id).IsEnabled=!busy;
@@ -402,7 +459,6 @@ internal sealed partial class OptionsForm
     }
     internal void Display(string state, bool detected, bool bypass, bool usingWatch){
         Txt("Status").Text=state;
-        Find<System.Windows.Shapes.Ellipse>("Signal").Fill=bypass?gold:mint;
         Txt("Detection").Text=detected?(testing?"防窥中 · 测试暂时忽略规则":
             (usingWatch?"防窥中 · 观看规则":"防窥中 · 操控规则")):"未检测到防窥";
         Txt("RuleLabel").Text=detected?"本次使用的规则":"下次防窥时使用";
@@ -410,6 +466,7 @@ internal sealed partial class OptionsForm
     internal void History(string value){Txt("History").Text=value;}
     internal void Testing(bool active,string message){
         testing=active;
+        Find<UniformGrid>("NavItems").IsEnabled=!active;
         Btn("Home").IsEnabled=Btn("LightTab").IsEnabled=Btn("Inspect").IsEnabled=!active;
         Find<FrameworkElement>("RoutePanel").IsEnabled=!active;
         foreach(string n in new string[]{"Automatic","Login","WatchBlack","ControlBlack","UseWatch","UseControl","Presets","Minutes","Seconds","MinLess","MinMore","SecLess","SecMore"})

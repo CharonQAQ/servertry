@@ -8,7 +8,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("装死")]
 [assembly: AssemblyProduct("装死")]
 [assembly: AssemblyDescription("StillHost · 屏幕亮度、纯黑遮罩与独立虚拟屏接管")]
-[assembly: AssemblyVersion("6.0.0.0")]
+[assembly: AssemblyVersion("6.1.0.0")]
 
 internal static class Program
 {

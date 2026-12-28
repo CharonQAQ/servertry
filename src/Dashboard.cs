@@ -13,23 +13,27 @@ internal sealed partial class OptionsForm {
     void Show(string name,bool visible){
         Find<FrameworkElement>(name).Visibility=visible?Visibility.Visible:Visibility.Collapsed;
     }
-    void Navigate(bool light,bool config){
-        Show("HomePanel",!config);Show("ConfigPanel",config);Show("Footer",config);
-        Show("Home",config);Show("Gear",!config);Show("RefreshLights",!config);
-        Show("LightPanel",light);Show("PhysicalPanel",false);Show("RoutePanel",false);
-        Btn("LightTab").Background=light?Brushes.White:Brushes.Transparent;
-        Btn("LightTab").Foreground=light?blue:muted;
+    static readonly string[] panels={"HomePanel","LightPanel","SchedulePanel","PhysicalPanel","RoutePanel","RemotePanel","KeysPanel"};
+    internal void SelectPage(string tab){
+        if(testing || tryingRoute)return;
+        if(!openingLive){
+            if(Inspecting && ReadServer()==0){Input("ServerMinutes").Focus();return;}
+            if(Find<StackPanel>("PhysicalPanel").Visibility==Visibility.Visible && ReadTime()==0){Input("Minutes").Focus();return;}
+        }
+        for(int i=0;i<SettingsLayout.Pages.Length;i++){
+            string name=SettingsLayout.Pages[i];
+            Btn(name).FontWeight=name==tab?FontWeights.SemiBold:FontWeights.Normal;
+            Show(panels[i],name==tab);
+        }
+        Show("ConfigPanel",tab!="Home");
+        Show("RouteLabel",tab=="Inspect");
+        if(tab=="PhysicalTab")RouteLabel();
+        Txt("PageTitle").Text=Btn(tab).Content.ToString();
+        Txt("Hint").Text=tab=="Inspect"?"Ctrl + Alt + Shift + F10 退出接管":tab=="Home"?"亮度和计时操作立即生效":tab=="PhysicalTab"?"按 Esc 或双击左键恢复画面":"更改设置后请保存";
         Find<ScrollViewer>("PageScroll").ScrollToTop();
-        if(light){
-            Btn("Inspect").Background=Btn("PhysicalTab").Background=Brushes.Transparent;
-            Btn("Inspect").Foreground=Btn("PhysicalTab").Foreground=muted;
-            Txt("RouteLabel").Text="亮度调整立即生效，以下选项保存后生效";
-            Txt("Hint").Text="不更改电源或休眠设置";
-        }
-        if(light || !config){
-            if(PageChanged!=null)PageChanged();
-            if(!config && LightsPanel!=null)LightsPanel.Refresh();
-        }
+        if(tab=="Inspect")ScanRoute(null);
+        if(tab=="Home" && LightsPanel!=null)LightsPanel.Refresh();
+        if(PageChanged!=null && !openingLive)PageChanged();
     }
     void InitDashboard(){
         var p=LightOptions.Load();
@@ -41,21 +45,22 @@ internal sealed partial class OptionsForm {
         Box("Sync").IsChecked=Box("Link").IsChecked=p.Link;
         Box("Sync").Click+=delegate{Box("Link").IsChecked=Box("Sync").IsChecked;};
         Box("Link").Click+=delegate{Box("Sync").IsChecked=Box("Link").IsChecked;};
-        Btn("Home").Click+=delegate{Navigate(false,false);};
-        Btn("Gear").Click+=delegate{ShowPage(false);};
+        foreach(string id in new[]{"Home","LightTab","ScheduleTab","KeysTab","RemoteTab"}){
+            string target=id;
+            Btn(id).Click+=delegate{SelectPage(target);};
+        }
         Btn("HostNow").Click+=delegate{ShowPage(true);};
-        Btn("LightSettings").Click+=delegate{Navigate(true,true);};
-        Btn("LightTab").Click+=delegate{Navigate(true,true);};
+        Btn("LightSettings").Click+=delegate{SelectPage("LightTab");};
         Btn("RefreshLights").Click+=delegate{if(LightsPanel!=null)LightsPanel.Refresh();};
         Btn("BlackNow").Click+=delegate{if(OnBlack!=null)OnBlack();};
         Btn("PauseNow").Click+=delegate{if(OnPause!=null)OnPause();};
         foreach(int value in new[]{20,40,70,100}){
             int n=value;
-            var btn=new Button{Content=n+"%",Margin=new Thickness(3,0,3,0),Height=33,Padding=new Thickness(0),FontSize=13};
+            var btn=new Button{Content=n+"%",Margin=new Thickness(4,0,4,0),Height=32,Padding=new Thickness(0),FontSize=13};
             btn.Click+=delegate{if(LightsPanel!=null)LightsPanel.Set(null,n,false,false);};
             Find<UniformGrid>("Scenes").Children.Add(btn);
         }
-        Navigate(false,false);
+        SelectPage("Home");
     }
     LightOptions ReadLights(){
         var p=new LightOptions{Apps=Input("Apps").Text.Trim(),BlockRdp=Box("BlockRdp").IsChecked==true,
@@ -65,7 +70,7 @@ internal sealed partial class OptionsForm {
         if(p.Day<0 || p.Night<0 || p.Day==p.Night ||
             !int.TryParse(Input("DayLevel").Text,out p.DayValue) || !int.TryParse(Input("NightLevel").Text,out p.NightValue) ||
             p.DayValue<0 || p.DayValue>100 || p.NightValue<0 || p.NightValue>100){
-            Navigate(true,true);
+            SelectPage("ScheduleTab");
             MessageBox.Show(View,"请填入两个不同的 24 小时时间（如 08:00、20:00）和 0 到 100 的亮度。","调光计划");
             return null;
         }
@@ -80,9 +85,9 @@ internal sealed partial class OptionsForm {
         var cap=new DockPanel{Margin=new Thickness(0,12,0,1)};
         var percent=new TextBlock{FontSize=15,FontFamily=new FontFamily("Segoe UI"),FontWeight=FontWeights.SemiBold,Foreground=blue};
         DockPanel.SetDock(percent,Dock.Right);cap.Children.Add(percent);
-        var driver=new TextBlock{Text=contrast?"":lamp.Driver,Foreground=muted,FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(9,0,12,0)};
+        var driver=new TextBlock{Text=contrast?"":lamp.Driver,Foreground=muted,FontSize=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(9,0,12,0)};
         DockPanel.SetDock(driver,Dock.Right);cap.Children.Add(driver);
-        string label=contrast?"对比度":lamp.Name;
+        string label=contrast?"对比度":lamp.BuiltIn?"亮度":lamp.Name+"亮度";
         cap.Children.Add(new TextBlock{Text=label,TextTrimming=TextTrimming.CharacterEllipsis,ToolTip=label});
         rows.Children.Add(cap);
         var slider=new Slider{Style=(Style)View.FindResource("LightSlider"),Minimum=0,Maximum=100,TickFrequency=1,
@@ -101,7 +106,6 @@ internal sealed partial class OptionsForm {
         var rows=Find<StackPanel>("LampRows");
         if(rows.IsMouseCaptureWithin)return;
         bool virtualOnly=map!=null && !map.Physical;
-        Txt("ModeLabel").Text=map==null?"输出未知":virtualOnly?"虚拟输出":"当前输出";
         Txt("ScreenName").Text=map==null?"未连接":map.PanelOnly?"内置屏幕":map.OnlyVdd?"独立虚拟屏":
             map.Count>1?map.Count+" 块屏幕":virtualOnly?"虚拟显示器":"外接显示器";
         string size="";
@@ -125,8 +129,9 @@ internal sealed partial class OptionsForm {
         scenes.IsEnabled=lamps.Count>0;Show("Scenes",lamps.Count>0);
         foreach(Button btn in scenes.Children){
             bool match=lamps.Count!=0 && lamps.TrueForAll(l=>l.Value+"%"==(string)btn.Content);
-            btn.Background=match?Tint("#D1F1E5"):soft;
+            btn.Background=match?Tint("#E1EEF2"):soft;
             btn.Foreground=match?blue:muted;
+            btn.BorderBrush=match?blue:Tint("#D5D8DD");
         }
         string message=error!=""?error:lamps.Count>0?"":virtualOnly?"虚拟屏没有背光。恢复实体屏输出后可调节亮度。":
             "未找到可调屏幕。可在调光设置中启用外接屏控制。";

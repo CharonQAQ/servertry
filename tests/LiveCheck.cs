@@ -26,6 +26,7 @@ class LiveCheck{
     Check(exit.Visibility==Visibility.Visible && exit.IsEnabled && f.Find<Button>("Save").Visibility==Visibility.Collapsed,"exit available independently of disabled controls");
     Check(f.Find<TextBlock>("Routes").Text.Contains("3200") && f.Find<TextBlock>("RouteState").Text.Contains("仅独立虚拟屏"),"live state and actual resolution");
     var size=new Size(490,700);
+    ((SettingsLayout)typeof(OptionsForm).GetField("layout",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(f)).Arrange(506,716);
     for(int pass=0;pass<2;pass++){
      if(pass==1){
        session.Output=OutputState.From(plan,FakeApi.Triple());f.LiveRoute(session,true);

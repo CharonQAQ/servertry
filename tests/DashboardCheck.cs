@@ -46,7 +46,7 @@ class DashboardCheck {
         Check(LightOptions.Time("23:59")==1439 && LightOptions.Time("24:00")==-1 && LightOptions.Time("07:88")==-1,"time validation");
         Check(LightOptions.Names("Test One.exe, test one； Demo.exe").Length==2,"names");
         int written=-1;
-        var lamp=new Lamp{Id="A",Name="内置屏幕",Value=100,Driver="Twinkle Tray",Write=(v,c)=>written=v};
+        var lamp=new Lamp{Id="A",Name="内置屏幕",BuiltIn=true,Value=100,Driver="Twinkle Tray",Write=(v,c)=>written=v};
         lamp.Set(103,false);Check(written==100,"clamp");written=-1;
         var parsed=Lights.ParseTwinkle("\x1b[36mMonitorNum:\x1b[0m 0\n\x1b[36mMonitorID:\x1b[0m X&1\nName: ABC\nType: wmi\nBrightness: 89\nMonitorNum: 1\nMonitorID: VDD\nName: VDD by MTT\nBrightness: 50\nType: none\n").ToList();
         Check(parsed.Count==1 && parsed[0].Value==89,"TT filter");
@@ -69,12 +69,12 @@ class DashboardCheck {
           if(j==1)Click(f,"LightSettings");
           foreach(double w in new[]{1828,425,340,290}){
             layout.Arrange(w,900);
-            double width=f.View.Width-8;var sz=new Size(width,848);
+            double width=f.View.Width;var sz=new Size(width,f.View.Height);
             for(int i=0;i<2;i++){
               root.InvalidateMeasure();root.Measure(sz);
-              root.Arrange(new Rect(new Size(width,Math.Min(sz.Height,root.DesiredSize.Height))));root.UpdateLayout();
+              root.Arrange(new Rect(new Size(width,sz.Height)));root.UpdateLayout();
             }
-            foreach(string name in j==1?new[]{"DayLevel","Ddc","Save","Home"}:new[]{"BlackNow","HostNow","PauseNow","Gear","LightSettings"}){
+            foreach(string name in j==1?new[]{"Link","Ddc","Save","Home"}:new[]{"BlackNow","HostNow","PauseNow","Home","LightSettings"}){
               var e=f.Find<FrameworkElement>(name);
               var r=e.TransformToAncestor(root).TransformBounds(new Rect(e.RenderSize));
               Check(r.Width>10 && r.Right<=width+1 && r.Left>=-1,name+" clipped "+r);
