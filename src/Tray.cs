@@ -444,6 +444,7 @@ internal sealed partial class TrayApp : ApplicationContext
                     StartServer(plan,trial,reconnect,direct);
                 };
                 panel.View.Closed += delegate {
+                    if (options == panel) options = null;
                     if(route!=null && route.Trial)route.Stop();
                     testDelay=0;
                     if(testBlack && cover!=null)cover.Close();
@@ -456,9 +457,8 @@ internal sealed partial class TrayApp : ApplicationContext
                         lights.Configure(LightOptions.Load());
                         ApplyTools();
                         ReloadOperations();
-                        ReloadServer();
+                        if(route==null)ReloadServer();
                     }
-                    if (options == panel) options = null;
                     if(panel.Saved)ApplyRules(); else Rearm();
                 };
             }
@@ -623,9 +623,10 @@ internal sealed partial class TrayApp : ApplicationContext
             bool normal=code==RouteWorker.Success || (code==RouteWorker.Interrupted && done.Reason=="manual");
             if(!normal && releasedTest==null)SuspendRoute(done.Reason=="heartbeat-timeout"?
                 "界面失去响应，接管已停止。请核对内屏。":"接管已停止，请检查实体屏和显示布局。");
-            if(options!=null && options.Inspecting)
+            if(options!=null && (options.Inspecting || options.RouteActive))
                 options.TrialEnded(null,releasedTest!=null?"等待 UU 释放显示。":normal?"已退出服务器模式，自动计时暂停。":"接管已中止，请检查实体屏。");
         }
+        RefreshStatus(0);
         if(code==RouteWorker.RecoveryNeeded)
             tray.ShowBalloonTip(8000,"servertry","未能验证原布局已恢复，请检查 Windows 显示设置。",ToolTipIcon.Error);
     }

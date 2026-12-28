@@ -191,7 +191,11 @@ internal sealed partial class OptionsForm
     internal Action OnExitRoute;
     internal Action OnRearm;
     internal Action PageChanged;
-    bool tryingRoute;
+    bool tryingRoute, liveEditable;
+    internal bool RouteActive {get{return tryingRoute;}}
+    bool CanNavigate {get{return !testing && (!tryingRoute || liveEditable);}}
+    bool CanSave {get{return CanNavigate && ReadTime()>0 && (liveEditable || ReadServer()>0);}}
+    internal Action<LightOptions,int> Persist;
     string testedKey, inspectedKey;
     internal bool Inspecting {get{return Find<FrameworkElement>("RoutePanel").Visibility==Visibility.Visible;}}
     bool testing;
@@ -241,18 +245,21 @@ internal sealed partial class OptionsForm
         }
         Btn("ServerLess").Click+=delegate{Input("ServerMinutes").Text=Math.Max(1,ReadServer()-1).ToString();};
         Btn("ServerMore").Click+=delegate{Input("ServerMinutes").Text=Math.Min(1440,ReadServer()+1).ToString();};
+        Persist=delegate(LightOptions light,int minutes){
+            Preferences.Save(Seconds,Box("Login").IsChecked==true,WatchBlack,ControlBlack,minutes);
+            light.Save();
+            SaveOperations();
+        };
         Btn("Save").Click+=delegate{
-            int total=ReadTime();
-            if(total<=0 || ReadServer()==0 || testing || tryingRoute)return;
-            Seconds=Box("Automatic").IsChecked==true?total:-total;
+            if(!CanSave)return;
+            var light=ReadLights();
+            if(light==null || !CanSave)return;
+            Seconds=Box("Automatic").IsChecked==true?ReadTime():-ReadTime();
             try{
-                var light=ReadLights();
-                if(light==null)return;
-                int minutes=ReadServer();
-                Preferences.Save(Seconds,Box("Login").IsChecked==true,WatchBlack,ControlBlack,
-                    Box("ServerAuto").IsChecked==true && RoutePolicy.Approved()!="" ? minutes : -minutes);
-                light.Save();
-                SaveOperations();
+                // Zero leaves the saved takeover policy untouched during a session.
+                int minutes=liveEditable?0:ReadServer();
+                if(minutes>0 && (Box("ServerAuto").IsChecked!=true || RoutePolicy.Approved()==""))minutes=-minutes;
+                Persist(light,minutes);
                 Saved=true;
                 View.Close();
             }catch(Exception ex){MessageBox.Show(View,ex.Message,"保存失败");}
@@ -260,7 +267,7 @@ internal sealed partial class OptionsForm
         Btn("Cancel").Click+=delegate{View.Close();};
         Btn("Test").Click+=delegate{
             int total=ReadTime();
-            if(OnTest!=null && (testing||total>0))OnTest(testing?0:total);
+            if(!tryingRoute && OnTest!=null && (testing||total>0))OnTest(testing?0:total);
         };
         Txt("History").Text=Preferences.LastAuto();
         CheckResult(RoutePolicy.LastCheck());
@@ -335,7 +342,6 @@ internal sealed partial class OptionsForm
 
     }
     internal void ShowPage(bool server){
-        if(tryingRoute || testing)return;
         SelectPage(server?"Inspect":"PhysicalTab");
     }
     int ReadServer(){
@@ -394,8 +400,16 @@ internal sealed partial class OptionsForm
             try{ShowPage(true);}finally{openingLive=false;}
             RouteBusy(true);
         }
+        bool editable=session.Switched && !session.Trial && !session.Reconnect && !session.Cancelled;
+        if(editable!=liveEditable){
+            liveEditable=editable;
+            Find<UniformGrid>("NavItems").IsEnabled=editable;
+            Validate();
+        }
         Btn("Cancel").Content="关闭";
         var state=session.Output;
+        Txt("Hint").Text=session.Cancelled?"正在恢复显示":state.Warning?"显示有变化，请查看服务器模式":
+            editable?"保存设置不会退出接管":"按住 1 + 2 + 3，再按 Esc 退出";
         Txt("RouteLabel").Text=(session.Direct?"直连测试":session.Reconnect?"回连检查":"正式接管 · 不限时")+"   ·   "+session.ElapsedText;
         Txt("RouteState").Text=session.Cancelled?"正在退出，核对原布局":state.Title;
         Txt("Routes").Text=state.Detail;
@@ -409,7 +423,7 @@ internal sealed partial class OptionsForm
         Btn("ExitRoute").IsEnabled=!session.Cancelled;
         Btn("ExitRoute").Visibility=Visibility.Visible;
         Btn("ExitRoute").Content=session.Reconnect?"结束测试":"退出接管";
-        Btn("Save").Visibility=Visibility.Collapsed;
+        Show("Save",liveEditable);
         if(session.Direct)CheckResult((session.Confirmed?"已收到点击":"等待远端确认")+" · 最多剩余 "+session.Remaining+" 秒");
         else if(session.Reconnect)CheckResult(session.DisconnectSeconds>0?"信号已消失，"+session.DisconnectSeconds+" 秒后结束测试":
             remote || session.UuOwns?"已检测到 UU 显示信号。":"尚未检测到 UU 显示信号。");
@@ -417,13 +431,23 @@ internal sealed partial class OptionsForm
     void RouteBusy(bool busy){
         if(busy)StopPractice("测试已取消。");
         tryingRoute=busy;
-        Show("ServerHealth",busy);
+        liveEditable=false;
+        Show("ServerHealth",busy && Inspecting);
+        Txt("Mode").Text=busy?"服务器模式":"主机模式";
+        Find<FrameworkElement>("LampRows").IsEnabled=!busy;
+        Find<UniformGrid>("Scenes").IsEnabled=!busy && Find<StackPanel>("LampRows").Children.Count>0;
+        Btn("Practice").IsEnabled=Btn("BlackNow").IsEnabled=!busy;
+        if(busy)Btn("PauseNow").IsEnabled=false;
         Find<UniformGrid>("NavItems").IsEnabled=!busy;
         Find<FrameworkElement>("RoutePanel").IsEnabled=!busy;
-        foreach(string id in new[]{"Home","LightTab","Inspect","PhysicalTab","Scan","Trial","Test","Save","DisableRoute","EnableRoute","StartRoute","Reconnect","Legacy"})
+        foreach(string id in new[]{"Scan","Trial","Test","Save","DisableRoute","EnableRoute","StartRoute","Reconnect","Legacy"})
             Btn(id).IsEnabled=!busy;
-        if(busy)Txt("RouteState").Text="试切中 · 10 秒后尝试恢复";
+        if(busy){
+            Show("Footer",true);
+            Txt("RouteState").Text="试切中 · 10 秒后尝试恢复";
+        }
         else {
+            UpdateFooter();
             Btn("Cancel").Content="取消";
             Btn("ExitRoute").Visibility=Visibility.Collapsed;
             Btn("Save").Visibility=Visibility.Visible;
@@ -433,7 +457,8 @@ internal sealed partial class OptionsForm
     internal void TrialEnded(string key,string message){
         testedKey=key;
         RouteBusy(false);
-        ScanRoute(message);
+        if(Inspecting)ScanRoute(message);
+        if(AtHome && LightsPanel!=null)LightsPanel.Refresh();
     }
     void SetTime(int t){
         Input("Minutes").Text=(t/60).ToString();
@@ -452,7 +477,7 @@ internal sealed partial class OptionsForm
             bool on=p.Key*60==total;
             MarkSelection(p.Value,on);
         }
-        Btn("Save").IsEnabled=total>0&&ReadServer()>0&&!testing&&!tryingRoute;
+        Btn("Save").IsEnabled=CanSave;
         Txt("ServerError").Visibility=ReadServer()==0?Visibility.Visible:Visibility.Collapsed;
         Btn("Test").IsEnabled=total>0&&!tryingRoute;
         Txt("Error").Visibility=total==0?Visibility.Visible:Visibility.Collapsed;

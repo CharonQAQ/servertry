@@ -15,10 +15,10 @@ internal sealed partial class OptionsForm {
     }
     static readonly string[] panels={"HomePanel","HealthPanel","TasksPanel","RoutePanel","LightPanel","SchedulePanel","PhysicalPanel","RemotePanel","KeysPanel","GeneralPanel"};
     internal void SelectPage(string tab){
-        if(testing || tryingRoute)return;
+        if(!CanNavigate)return;
         StopPractice("测试已取消。");
         if(!openingLive){
-            if(Inspecting && ReadServer()==0){Input("ServerMinutes").Focus();return;}
+            if(!tryingRoute && Inspecting && ReadServer()==0){Input("ServerMinutes").Focus();return;}
             if(Find<StackPanel>("PhysicalPanel").Visibility==Visibility.Visible && ReadTime()==0){Input("Minutes").Focus();return;}
         }
         for(int i=0;i<SettingsLayout.Pages.Length;i++){
@@ -27,15 +27,21 @@ internal sealed partial class OptionsForm {
             Show(panels[i],name==tab);
         }
         Show("ConfigPanel",tab!="Home");
-        Show("Footer",(tab!="Home" && tab!="HealthTab") || unsaved);
+        Show("ServerHealth",tab=="Inspect" && tryingRoute);
+        UpdateFooter();
         Show("RouteLabel",tab=="Inspect");
-        if(tab=="PhysicalTab")RouteLabel();
+        if(tab=="PhysicalTab" && !tryingRoute)RouteLabel();
         Txt("PageTitle").Text=Btn(tab).Content.ToString();
-        Txt("Hint").Text=tab=="Inspect"?"按住 1 + 2 + 3，再按 Esc 退出":tab=="Home"?"亮度和计时操作立即生效":tab=="PhysicalTab"?"按 Esc 或双击左键恢复画面":"更改设置后请保存";
         Find<ScrollViewer>("PageScroll").ScrollToTop();
-        if(tab=="Inspect")ScanRoute(null);
+        if(tab=="Inspect" && !tryingRoute && !openingLive)ScanRoute(null);
         if(tab=="Home" && LightsPanel!=null)LightsPanel.Refresh();
-        if(PageChanged!=null && !openingLive)PageChanged();
+        if(PageChanged!=null && !openingLive && !tryingRoute)PageChanged();
+    }
+    void UpdateFooter(){
+        Show("Footer",tryingRoute || unsaved || (!AtHome && Find<StackPanel>("HealthPanel").Visibility!=Visibility.Visible));
+        if(tryingRoute)return;
+        Txt("Hint").Text=Inspecting?"按住 1 + 2 + 3，再按 Esc 退出":AtHome?"亮度和计时操作立即生效":
+            Find<StackPanel>("PhysicalPanel").Visibility==Visibility.Visible?"按 Esc 或双击左键恢复画面":"更改设置后请保存";
     }
     bool unsaved;
     void MarkEdited(){unsaved=true;Show("Footer",true);}
@@ -57,12 +63,12 @@ internal sealed partial class OptionsForm {
         Btn("HostNow").Click+=delegate{ShowPage(true);};
         Btn("LightSettings").Click+=delegate{SelectPage("LightTab");};
         Btn("RefreshLights").Click+=delegate{if(LightsPanel!=null)LightsPanel.Refresh();};
-        Btn("BlackNow").Click+=delegate{if(OnBlack!=null)OnBlack();};
-        Btn("PauseNow").Click+=delegate{if(OnPause!=null)OnPause();};
+        Btn("BlackNow").Click+=delegate{if(!tryingRoute && OnBlack!=null)OnBlack();};
+        Btn("PauseNow").Click+=delegate{if(!tryingRoute && OnPause!=null)OnPause();};
         foreach(int value in new[]{20,40,70,100}){
             int n=value;
             var btn=new Button{Content=n+"%",Margin=new Thickness(4,0,4,0),Height=32,Padding=new Thickness(0),FontSize=13};
-            btn.Click+=delegate{if(LightsPanel!=null)LightsPanel.Set(null,n,false,false);};
+            btn.Click+=delegate{if(!tryingRoute && LightsPanel!=null)LightsPanel.Set(null,n,false,false);};
             Find<UniformGrid>("Scenes").Children.Add(btn);
         }
         SelectPage("Home");
@@ -86,9 +92,9 @@ internal sealed partial class OptionsForm {
         return p;
     }
     internal void QuickState(bool paused,int delay,bool server,bool enabled){
-        Txt("IdleLine").Text=delay<0?"自动黑屏已关闭":"空闲 "+Preferences.Duration(delay)+(server?" 后接管":" 后黑屏");
+        Txt("IdleLine").Text=tryingRoute?"接管期间暂停自动黑屏":delay<0?"自动黑屏已关闭":"空闲 "+Preferences.Duration(delay)+(server?" 后接管":" 后黑屏");
         Btn("PauseNow").Content=paused?"恢复计时":"暂停计时";
-        Btn("PauseNow").IsEnabled=enabled;
+        Btn("PauseNow").IsEnabled=enabled && !tryingRoute;
     }
     void LampControl(StackPanel rows,Lamp lamp,bool contrast){
         var cap=new DockPanel{Margin=new Thickness(0,12,0,1)};
@@ -109,7 +115,7 @@ internal sealed partial class OptionsForm {
         slider.ValueChanged+=delegate{
             int n=(int)Math.Round(slider.Value);
             percent.Text=n+"%";
-            if(LightsPanel!=null)LightsPanel.Set(!contrast&&Box("Sync").IsChecked==true?null:lamp.Id,n,contrast,false);
+            if(!tryingRoute && LightsPanel!=null)LightsPanel.Set(!contrast&&Box("Sync").IsChecked==true?null:lamp.Id,n,contrast,false);
         };
         rows.Children.Add(slider);
     }
@@ -137,7 +143,7 @@ internal sealed partial class OptionsForm {
         }
         Show("Sync",lamps.Count>1);
         var scenes=Find<UniformGrid>("Scenes");
-        scenes.IsEnabled=lamps.Count>0;Show("Scenes",lamps.Count>0);
+        scenes.IsEnabled=!tryingRoute && lamps.Count>0;Show("Scenes",lamps.Count>0);
         foreach(Button btn in scenes.Children){
             bool match=lamps.Count!=0 && lamps.TrueForAll(l=>l.Value+"%"==(string)btn.Content);
             btn.SetResourceReference(Control.BackgroundProperty,match?"Tile":"Surface");
