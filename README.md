@@ -12,7 +12,7 @@
 
 正式接管稳定后，仍可浏览所有页面、调整任务守护和远程规则。保存会关闭面板，接管继续运行。左下角的「退出接管」可恢复显示。接管策略、切屏测试和立即黑屏会暂时锁定。
 
-「显示器设置」按 Windows 桌面坐标展示内屏、外屏和虚拟屏。复制组共用方框，待命的独立虚拟屏单独列出。日常使用可直接拖动每块受支持屏幕的亮度滑块。「调整排列」会打开 Windows 显示设置。
+「显示器设置」按 Windows 桌面坐标展示内屏、外屏和虚拟屏。复制组共用方框，待命的独立虚拟屏单独列出。日常使用可直接拖动每块受支持屏幕的亮度滑块。直接拖动屏幕方框即可排布，选中方框可设为主屏。“应用排布”会先试用 15 秒，确认后才保存。内屏单独输出时支持预览扩展独立虚拟屏。已扩展时进入服务器模式前请先在此停用虚拟屏并应用。支持 Lenovo EnergyDrv 背光接口的设备可在该页直接调整键盘背光。
 
 从仅内屏进入已验证的同分辨率接管后，可用「内屏与亮度」请求同步显示桌面，或切回仅虚拟屏。**开启内屏会公开当前桌面，切换可能导致远程断流，首次使用请留在电脑旁。** 内屏关闭时可预设下次开启或手动恢复的亮度，仅本次会话有效。显示驱动需要支持跨适配器复制。
 
@@ -50,6 +50,19 @@
 
 守护不结束无响应的进程，不重启电脑，不阻止关机。快速启动又退出、系统失去响应等情形可能无法捕获。暂停空闲计时不影响独立的守护和调光计划。
 
+### 局域网键鼠共享
+
+1. 两台 Windows 10/11 电脑各运行一份相同版本的 servertry。可以共用 U 盘或受信任的共享文件夹中的同一个 EXE，无需另装服务。双方打开托盘里的「键鼠共享」页。仅连接同一 Wi-Fi 的其他设备不会被列出或受控。
+2. 在控制端选择对方电脑，点击「请求接入」。两端会显示同一组临时连接标识，无需输入地址或配对码。请当面核对标识和电脑名称，确认是自己发起的请求后，接收端点击「允许本次控制」。请求约 30 秒后过期。拒绝时点「断开」。
+3. 控制端拖动对方的屏幕方框到本机的上、下、左、右任一侧。每台电脑按一个整体桌面显示。将鼠标移到对应边缘停留片刻即可跨屏。如果 Windows 不允许自动激活窗口，点击「进入对方桌面」。
+4. 向相接的边缘移回或按 Esc 返回本机。按 F12、点击接收端提示条或关闭设置窗口都会结束连接。保持连接时可最小化设置。仅支持一次连接一台电脑，重新连接要重新允许。当前方向在本次打开窗口期间保留。
+
+只在发现时广播本机名称、连接端口和临时证书指纹。默认使用同一私有 IPv4 子网的 Wi-Fi 或以太网，优先使用 Wi-Fi，发现和连接端口为 UDP 与 TCP 41731。多个网卡、访客网络隔离、防火墙或禁止广播都可能导致无法互相发现。软件不会自动添加防火墙规则。仅在受信任的局域网开启。没有连接时，离开共享页将停止发现。
+
+两个实例使用双向 TLS 1.2 和本次发现的证书指纹，需在接收端明确授权。设备名和广播本身不能证明身份。只在控制窗口处于前台时转发按键，不记录按键内容，不传输画面、剪贴板或文件。普通 Windows 桌面可接收输入，系统保留组合键、管理员窗口、锁屏和安全桌面不提供控制保证。不会自动开启服务器模式或更改电源管理。
+
+![键鼠共享界面示例](docs/share.png)
+
 ## 构建与测试
 
 面向 Windows 10/11 x64。需要 .NET Framework 4.8、Windows PowerShell 5.1 或 PowerShell 7。脚本使用系统自带的 C# 编译器，无需下载 NuGet 包。在解压后的项目目录执行以下命令。
@@ -71,6 +84,8 @@
 
 - [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray#command-line-arguments) 通过公开命令行接口联动。仅识别当前用户标准安装目录中的运行实例。也可使用原生 [WMI 内屏亮度](https://learn.microsoft.com/en-us/windows/win32/wmicoreprov/wmimonitorbrightness) 和 [DDC/CI 外接屏控制](https://learn.microsoft.com/en-us/windows/win32/monitor/high-level-monitor-configuration-functions)。支持程度取决于显示器、驱动及连接方式。
 - 临时布局使用 [Windows SetDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdisplayconfig) 验证后再应用，不保存接管布局。
+- 键盘背光档位与驱动接口参考 [IdeaPad Keyboard Backlight](https://github.com/gonwan/ideapad-keyboard-backlight)，仅使用背光查询和档位设置。
+- 键鼠共享使用 [SslStream](https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream) 与 [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)，独立实现，不使用 ShareMouse 的服务或协议。
 - 服务器模式需要 [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver/wiki/Installation) 的 MttVDD 设备。请按驱动项目说明安装和配置所需分辨率。显示器配置变化后可能需要重新试切。纯黑和调光无需虚拟驱动。
 - 独立项目，未捆绑第三方应用或驱动。为兼容旧版本，应用设置及验证记录仍保存在当前用户的 `HKCU\Software\ZhuangSi`。登录启动由用户选择。默认不启用自动接管、定时调光、全局亮度快捷键或原生 DDC/CI。
 

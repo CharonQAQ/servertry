@@ -187,6 +187,10 @@ internal class DisplayApi
         if(map.VirtualClone)flags|=0x8000u; // SDC_VIRTUAL_MODE_AWARE for a temporary clone group
         return SetDisplayConfig((uint)map.Count,map.Paths,(uint)map.Modes.Length/64,map.Modes.Length>0?map.Modes:null,flags);
     }
+    internal virtual int SaveLayout(DisplayMap layout){
+        if(Blocked() || !layout.Physical || layout.Has("UU") || !layout.SameSnapshot(Query(false)))return 87;
+        return SetDisplayConfig((uint)layout.Count,layout.Paths,(uint)layout.Modes.Length/64,layout.Modes,0x2a0);
+    }
     internal virtual int SavePanel(DisplayMap panel){
         if(!panel.PanelOnly || Blocked() || !panel.PanelMatches(Query(false)))return 87;
         // Only the explicitly requested, already live local panel may be persisted.

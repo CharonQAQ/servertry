@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
+using System.Windows.Input;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-// A read-only projection of active CCD source modes, including signed desktop coordinates.
+// A projection of active CCD source modes, including signed desktop coordinates.
 internal sealed class DesktopRegion {
     internal Rect Bounds;
     internal string Label;
@@ -70,11 +70,7 @@ internal sealed partial class OptionsForm {
         Find<Canvas>("DesktopMap").SizeChanged+=delegate{DrawMap();};
         Btn("ServerScreens").Click+=delegate{SelectPage("LightTab");};
         Btn("RefreshMap").Click+=delegate{if(LightsPanel!=null)LightsPanel.Refresh();};
-        Btn("ArrangeScreens").Click+=delegate{
-            if(tryingRoute)return;
-            try{Process.Start(new ProcessStartInfo("ms-settings:display"){UseShellExecute=true});}
-            catch(Exception){Txt("MapNote").Text="请打开 Windows 设置中的「系统 → 显示」。";}
-        };
+        InitArrangement();
     }
     internal void UpdatePanelControls(){
         var s=panelSession;
@@ -124,6 +120,7 @@ internal sealed partial class OptionsForm {
             box.SetResourceReference(Border.BorderBrushProperty,primary?"Ink":"Edge");
             Canvas.SetLeft(box,x+(r.Left-bounds.Left)*scale+2);
             Canvas.SetTop(box,y+(r.Top-bounds.Top)*scale+2);
+            BindTile(surface,box,d,scale);
             surface.Children.Add(box);
         }
     }
@@ -155,7 +152,12 @@ internal sealed partial class OptionsForm {
     void RenderScreens(DisplayMap map,string message){
         var list=Find<StackPanel>("DisplayList");
         list.Children.Clear();
-        desktopRegions=DesktopRegion.Build(map);
+        if(dragging || ConfirmingLayout)return;
+        RefreshDraft(map);
+        if(dirtyMap && CanEditMap){
+            try{map=Arrangement.Position(draft,desktopRegions);}
+            catch(InvalidOperationException){dirtyMap=false;selected=null;RefreshDraft(map);}
+        }
         Show("DesktopMap",desktopRegions.Count!=0);
         DrawMap();
         bool missing=false;
@@ -180,6 +182,7 @@ internal sealed partial class OptionsForm {
             missing?"部分屏幕暂时没有位置数据。":tryingRoute?"接管期间仅查看排布。恢复实体屏后可调整排列。":
             desktopRegions.Count<map.Count?"同一方框中的屏幕正在复制桌面。":
             map.Count>1?"按桌面实际位置显示，可在 Windows 中调整排列。":"当前只有一块屏幕输出。";
+        SyncArrangement();
         Txt("DisplayMessage").Text=tryingRoute && map!=null && map.Physical?"接管期间暂停硬件调光。":message;
         if(panelSession!=null && !panelSession.Reconnect && panelSession.Plan.Original.PanelOnly)
             Txt("DisplayMessage").Text=message.StartsWith("虚拟屏")?"":message;

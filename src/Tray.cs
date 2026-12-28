@@ -201,6 +201,7 @@ internal sealed partial class TrayApp : ApplicationContext
         remoteInfo.Enabled = false;
         remote.Update(UuPrivacy.Visible());
         menu.MenuItems.Add("打开面板",delegate{Post(Settings);}).DefaultItem=true;
+        menu.MenuItems.Add("键鼠共享",delegate{Post(delegate{Settings();if(options!=null)options.SelectPage("ShareTab");});});
         menu.MenuItems.Add("主机健康",delegate{Post(delegate{Settings();if(options!=null)options.SelectPage("HealthTab");});});
         menu.MenuItems.Add("任务守护",delegate{Post(delegate{Settings();if(options!=null)options.SelectPage("TasksTab");});});
         menu.MenuItems.Add("立即黑屏", delegate { Post(ShowBlack); });
@@ -394,7 +395,7 @@ internal sealed partial class TrayApp : ApplicationContext
         }
         if(releasedTest!=null){CheckReleasedDisplay();RefreshStatus(0);return;}
         if (cover != null) return;
-        if(testDelay==0 && options!=null && options.Inspecting){RefreshStatus(0);return;}
+        if(testDelay==0 && options!=null && (options.Inspecting || options.ConfirmingLayout || options.Sharing || options.ViewingShare)){RefreshStatus(0);return;}
         if (testDelay==0 && (Bypass || paused || Delay < 0 || (ServerAuto && routeSuspended))) {RefreshStatus(0);return;}
         uint last;
         if (!Idle.TryRead(out last))return;
@@ -642,6 +643,7 @@ internal sealed partial class TrayApp : ApplicationContext
     protected override void ExitThreadCore()
     {
         stopping = true;
+        if(options!=null)options.EndShare();
         EndOperations();
         lights.Close();dispatch.Bind(false);
         StopChord();dispatch.Release();
@@ -659,6 +661,7 @@ internal sealed partial class TrayApp : ApplicationContext
         if (disposing && !dispatch.IsDisposed)
         {
             stopping = true;
+        if(options!=null)options.EndShare();
             listener.Unregister(null);
             settingsListener.Unregister(null);
             timer.Dispose();

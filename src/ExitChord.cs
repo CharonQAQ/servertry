@@ -9,6 +9,7 @@ internal sealed class ExitChord {
     [DllImport("user32.dll")]
     static extern short GetAsyncKeyState(int key);
     static bool Down(int key){return GetAsyncKeyState(key)<0;}
+    internal static bool ShareStopPressed(){return Down(0x7B);}
     static bool All(int first){return Down(first) && Down(first+1) && Down(first+2);}
     int ready;
     internal bool Sample(){

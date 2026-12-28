@@ -148,7 +148,7 @@
      <Path Data="M9 6H22L19 11H6Z M9 13H22L19 18H6Z M9 20H19L16 23H7Z" Fill="{DynamicResource Inverse}"/>
     </Border>
     <TextBlock Text="servertry" FontSize="21" FontFamily="Segoe UI" FontWeight="Bold" Margin="9,-3,0,0" VerticalAlignment="Center"/>
-    <TextBlock Name="Version" Text="7.1.0" FontSize="12" Margin="9,2,0,0" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
+    <TextBlock Name="Version" Text="7.2.0" FontSize="12" Margin="9,2,0,0" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
    </StackPanel>
    <StackPanel Name="TitleActions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
     <Button Name="Minimize" Style="{StaticResource CaptionButton}" Height="54" Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化"/>
@@ -164,12 +164,13 @@
    <Grid Grid.Row="1" Name="Sidebar">
     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-     <UniformGrid Name="NavItems" Rows="10" Columns="1" VerticalAlignment="Top">
+     <UniformGrid Name="NavItems" Rows="11" Columns="1" VerticalAlignment="Top">
       <Button Name="Home" Content="主机概览" ToolTip="主机概览" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE80F;"/>
       <Button Name="HealthTab" Content="主机健康" ToolTip="主机健康" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE9D9;"/>
       <Button Name="TasksTab" Content="任务守护" ToolTip="任务守护" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE9D5;"/>
       <Button Name="Inspect" Content="服务器模式" ToolTip="服务器模式" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE968;"/>
       <Button Name="LightTab" Content="显示器设置" ToolTip="显示器设置" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE7F4;"/>
+      <Button Name="ShareTab" Content="键鼠共享" ToolTip="键鼠共享" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE962;"/>
       <Button Name="ScheduleTab" Content="定时调光" ToolTip="定时调光" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE823;"/>
       <Button Name="PhysicalTab" Content="自动黑屏" ToolTip="自动黑屏" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE708;"/>
       <Button Name="RemoteTab" Content="远程管理" ToolTip="远程管理" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE8AF;"/>
@@ -431,7 +432,7 @@
       <CheckBox Name="WarnLink" Content="网络或外接电源变化时提醒"/>
       <TextBlock Style="{StaticResource Note}" Margin="0,5,0,0" Text="记录网络连接变化和供电切换。通知不会调整电源或结束进程。"/>
      </StackPanel></Border>
-     <Border Style="{StaticResource Box}"><DockPanel><TextBlock Text="7.1.0" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center"/><TextBlock Text="servertry" FontWeight="SemiBold"/></DockPanel></Border>
+     <Border Style="{StaticResource Box}"><DockPanel><TextBlock Text="7.2.0" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center"/><TextBlock Text="servertry" FontWeight="SemiBold"/></DockPanel></Border>
     </StackPanel>
     <StackPanel Name="TasksPanel" Visibility="Collapsed">
      <Border Style="{StaticResource Box}">
@@ -497,12 +498,17 @@
      <Border Style="{StaticResource Box}"><StackPanel>
       <DockPanel>
        <Button Name="RefreshMap" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE72C;" ToolTip="刷新显示器" AutomationProperties.Name="刷新显示器" Width="34" Padding="0" Margin="8,0,0,0"/>
-       <Button Name="ArrangeScreens" DockPanel.Dock="Right" Content="调整排列" ToolTip="打开 Windows 显示设置" Padding="12,0"/>
+       <Button Name="ArrangeScreens" DockPanel.Dock="Right" Content="应用排布" ToolTip="预览 15 秒，确认后保存到 Windows" IsEnabled="False" Padding="12,0"/>
        <TextBlock Text="显示器排布" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
       </DockPanel>
       <Border Margin="0,12,0,12" CornerRadius="8" Background="{DynamicResource Base}">
-       <Canvas Name="DesktopMap" Height="144" ClipToBounds="True"/>
+       <Canvas Name="DesktopMap" Height="174" Background="Transparent" ClipToBounds="True"/>
       </Border>
+      <WrapPanel Name="MapActions" Margin="0,0,0,7">
+       <Button Name="ShowVdd" Content="扩展虚拟屏" Padding="11,0" Margin="0,0,6,4" Visibility="Collapsed"/>
+       <Button Name="PrimaryScreen" Content="设为主屏" Padding="11,0" Margin="0,0,6,4"/>
+       <Button Name="ResetMap" Content="撤销更改" Padding="11,0" Margin="0,0,6,4"/>
+      </WrapPanel>
       <StackPanel Name="DisplayList"/>
       <TextBlock Name="MapNote" Text="正在读取显示布局…" Style="{StaticResource Note}" Margin="0,6,0,0"/>
      </StackPanel></Border>
@@ -522,6 +528,19 @@
       <StackPanel Name="DisplaySliders"/>
       <TextBlock Name="DisplayMessage" Style="{StaticResource Note}" Margin="0,8,0,0" Text="正在读取亮度…"/>
      </StackPanel></Border>
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <DockPanel>
+       <Button Name="ReadKeys" Content="刷新" DockPanel.Dock="Right" Padding="11,0"/>
+       <TextBlock Text="键盘背光" Style="{StaticResource Heading}"/>
+      </DockPanel>
+      <UniformGrid Columns="4" Name="KeyLevels" Margin="-3,10,-3,0">
+       <Button Name="KeyLevel0" Margin="3,0" Padding="2,0" Content="关闭"/>
+       <Button Name="KeyLevel1" Margin="3,0" Padding="2,0" Content="低亮"/>
+       <Button Name="KeyLevel2" Margin="3,0" Padding="2,0" Content="高亮"/>
+       <Button Name="KeyLevel3" Margin="3,0" Padding="2,0" Content="自动"/>
+      </UniformGrid>
+      <TextBlock Name="KeyNote" Style="{StaticResource Note}" Margin="0,8,0,0" Text="正在读取键盘背光…"/>
+     </StackPanel></Border>
      <Border Style="{StaticResource Box}"><CheckBox Name="Link" Content="同步调节多块屏幕的亮度"/></Border>
      <Border Style="{StaticResource Box}"><StackPanel>
       <CheckBox Name="Native" Content="仅使用 Windows 接口"/>
@@ -530,6 +549,29 @@
      <Border Style="{StaticResource Box}"><StackPanel>
       <CheckBox Name="Ddc" Content="直接控制外接屏（DDC/CI）"/>
       <TextBlock Style="{StaticResource Note}" Margin="0,4,0,0" Text="使用原生接口调整外接屏亮度和支持的对比度。请先在显示器菜单中打开 DDC/CI。"/>
+     </StackPanel></Border>
+    </StackPanel>
+    <StackPanel Name="SharePanel" Visibility="Collapsed">
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <DockPanel>
+       <Button Name="ShareStop" DockPanel.Dock="Right" Content="停止发现" Padding="12,0" Margin="8,0,0,0"/>
+       <TextBlock Name="ShareTitle" Text="附近的电脑" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
+      </DockPanel>
+      <TextBlock Name="ShareInfo" Style="{StaticResource Note}" Margin="0,6,0,0" Text="两台电脑在同一局域网打开此页，即可互相发现。"/>
+      <StackPanel Name="PeerList" Margin="0,8,0,0"/>
+      <TextBlock Name="PeerIdentity" TextWrapping="Wrap" FontSize="17" FontWeight="SemiBold" Margin="0,12,0,0" Visibility="Collapsed"/>
+      <Button Name="EnterPeer" Content="进入对方桌面" HorizontalAlignment="Left" Margin="0,12,0,0" Style="{StaticResource Command}" Visibility="Collapsed"/>
+      <Button Name="ApproveInput" Content="允许本次控制" HorizontalAlignment="Left" Margin="0,12,0,0" Style="{StaticResource Command}" Visibility="Collapsed"/>
+     </StackPanel></Border>
+     <Border Name="ShareArrangement" Style="{StaticResource Box}"><StackPanel>
+      <TextBlock Text="跨电脑排布" Style="{StaticResource Heading}"/>
+      <TextBlock Style="{StaticResource Note}" Margin="0,6,0,10" Text="拖动另一台电脑的方框，选择从本机哪条边跨过去。"/>
+      <Border CornerRadius="8" Background="{DynamicResource Base}"><Canvas Name="ShareMap" Height="248" ClipToBounds="True" Background="Transparent"/></Border>
+      <UniformGrid Columns="4" Margin="-3,12,-3,0"><Button Name="Side0" Content="左边" Margin="3,0" Padding="2,0"/><Button Name="Side1" Content="右边" Margin="3,0" Padding="2,0"/><Button Name="Side2" Content="上方" Margin="3,0" Padding="2,0"/><Button Name="Side3" Content="下方" Margin="3,0" Padding="2,0"/></UniformGrid>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <TextBlock Text="跨屏与返回" Style="{StaticResource Heading}"/>
+      <TextBlock Style="{StaticResource Note}" Margin="0,7,0,0" Text="连接后向指定边缘移动，停留片刻即可跨屏。移回交界处或按 Esc 返回本机。按 F12 或关闭设置窗口断开。只传递控制期间的键鼠操作，不共享屏幕、剪贴板或文件。"/>
      </StackPanel></Border>
     </StackPanel>
     <StackPanel Name="SchedulePanel" Visibility="Collapsed">

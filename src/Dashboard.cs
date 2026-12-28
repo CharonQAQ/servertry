@@ -13,9 +13,9 @@ internal sealed partial class OptionsForm {
     void Show(string name,bool visible){
         Find<FrameworkElement>(name).Visibility=visible?Visibility.Visible:Visibility.Collapsed;
     }
-    static readonly string[] panels={"HomePanel","HealthPanel","TasksPanel","RoutePanel","LightPanel","SchedulePanel","PhysicalPanel","RemotePanel","KeysPanel","GeneralPanel"};
+    static readonly string[] panels={"HomePanel","HealthPanel","TasksPanel","RoutePanel","LightPanel","SharePanel","SchedulePanel","PhysicalPanel","RemotePanel","KeysPanel","GeneralPanel"};
     internal void SelectPage(string tab){
-        if(!CanNavigate)return;
+        if(!CanNavigate || ConfirmingLayout)return;
         StopPractice("测试已取消。");
         if(!openingLive){
             if(!tryingRoute && Inspecting && ReadServer()==0){Input("ServerMinutes").Focus();return;}
@@ -29,6 +29,8 @@ internal sealed partial class OptionsForm {
         Show("ConfigPanel",tab!="Home");
         Show("ServerHealth",tab=="Inspect" && tryingRoute);
         UpdateFooter();
+        if(tab=="LightTab")ReadKeyLight(-1);
+        if(tab=="ShareTab")RefreshShare();else if(!Sharing)EndShare();
         Show("RouteLabel",tab=="Inspect");
         if(tab=="PhysicalTab" && !tryingRoute)RouteLabel();
         Txt("PageTitle").Text=Btn(tab).Content.ToString();
@@ -38,7 +40,7 @@ internal sealed partial class OptionsForm {
         if(PageChanged!=null && !openingLive && !tryingRoute)PageChanged();
     }
     void UpdateFooter(){
-        Show("Footer",tryingRoute || unsaved || (!AtHome && Find<StackPanel>("HealthPanel").Visibility!=Visibility.Visible));
+        Show("Footer",tryingRoute || unsaved || (!AtHome && Find<StackPanel>("SharePanel").Visibility!=Visibility.Visible && Find<StackPanel>("HealthPanel").Visibility!=Visibility.Visible));
         if(tryingRoute)return;
         Txt("Hint").Text=Inspecting?"按住 1 + 2 + 3，再按 Esc 退出":AtHome?"亮度和计时操作立即生效":
             Find<StackPanel>("PhysicalPanel").Visibility==Visibility.Visible?"按 Esc 或双击左键恢复画面":"更改设置后请保存";

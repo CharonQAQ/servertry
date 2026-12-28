@@ -132,7 +132,7 @@ class DashboardCheck {
         var screenSize=new Size(f.View.Width,f.View.Height);
         root.Measure(screenSize);root.Arrange(new Rect(screenSize));root.UpdateLayout();
         Check(f.Find<Canvas>("DesktopMap").Children.Count==2 && f.Find<StackPanel>("DisplayList").Children.Count==3,"correct tile and display counts");
-        Check(f.Find<StackPanel>("DisplaySliders").Children.Count==4 && f.Find<Button>("ArrangeScreens").IsEnabled,"sliders and display settings in ordinary mode");
+        Check(f.Find<StackPanel>("DisplaySliders").Children.Count==4 && !f.Find<Button>("ArrangeScreens").IsEnabled && (string)f.Find<Button>("ArrangeScreens").Content=="应用排布","ordinary sliders and native arrangement await an edit");
         var preview=new RenderTargetBitmap((int)screenSize.Width,(int)screenSize.Height,96,96,PixelFormats.Pbgra32);
         preview.Render(root);var pngMap=new PngBitmapEncoder();pngMap.Frames.Add(BitmapFrame.Create(preview));
         using(var stream=File.Create("bin/screens.png"))pngMap.Save(stream);

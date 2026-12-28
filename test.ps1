@@ -13,7 +13,7 @@ try {
     Set-Content .\bin\WorkerMock.cs $worker -Encoding UTF8
     (Get-Content .\src\Options.cs -Encoding UTF8 -Raw).Replace('new DisplayApi()', 'new FakeApi()') | Set-Content .\bin\OptionsMock.cs -Encoding UTF8
     $rest = @($sources | Where-Object { $_ -notmatch '\\(RouteWorker|Options)\.cs$' })
-    $cases = @('LayoutCheck','LiveCheck','DashboardCheck','OperationsCheck')
+    $cases = @('LayoutCheck','LiveCheck','DashboardCheck','DeskCheck','OperationsCheck')
     if (!$Quick) { $cases += 'Tests' }
     foreach ($case in $cases) {
         $exe = ".\bin\$case.exe"

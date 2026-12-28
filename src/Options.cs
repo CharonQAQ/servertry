@@ -26,7 +26,7 @@ internal sealed class SettingsLayout
     readonly ScaleTransform fit=new ScaleTransform();
     HwndSource source;
     bool queued,closed;
-    internal static readonly string[] Pages={"Home","HealthTab","TasksTab","Inspect","LightTab","ScheduleTab","PhysicalTab","RemoteTab","KeysTab","GeneralTab"};
+    internal static readonly string[] Pages={"Home","HealthTab","TasksTab","Inspect","LightTab","ShareTab","ScheduleTab","PhysicalTab","RemoteTab","KeysTab","GeneralTab"};
     bool initialized;
     double lastWidth,lastHeight;
     [StructLayout(LayoutKind.Sequential)]
@@ -148,7 +148,7 @@ internal sealed class SettingsLayout
         Grid.SetRow(side,top?0:1);Grid.SetColumnSpan(side,top?2:1);
         side.Margin=top?new Thickness(9,0,9,8):icons?new Thickness(8,3,6,10):new Thickness(13,20,14,23);
         var nav=Item<UniformGrid>("NavItems");
-        nav.Rows=top?2:Pages.Length;nav.Columns=top?5:1;
+        nav.Rows=top?2:Pages.Length;nav.Columns=top?6:1;
         Item<Border>("Rail").Visibility=top?Visibility.Collapsed:Visibility.Visible;
         Item<StackPanel>("RailBottom").Visibility=icons || height<694?Visibility.Collapsed:Visibility.Visible;
         Item<TextBlock>("Version").Visibility=top?Visibility.Collapsed:Visibility.Visible;
@@ -180,6 +180,7 @@ internal sealed class SettingsLayout
 internal sealed partial class OptionsForm
 {
     internal readonly Window View;
+    readonly DisplayApi arrangementApi=new DisplayApi();
     readonly SettingsLayout layout;
     internal int Seconds;
     internal bool Saved;
@@ -251,7 +252,7 @@ internal sealed partial class OptionsForm
             SaveOperations();
         };
         Btn("Save").Click+=delegate{
-            if(!CanSave)return;
+            if(!CanSave || ConfirmingLayout)return;
             var light=ReadLights();
             if(light==null || !CanSave)return;
             Seconds=Box("Automatic").IsChecked==true?ReadTime():-ReadTime();
@@ -313,6 +314,7 @@ internal sealed partial class OptionsForm
         Btn("ExitRoute").Click+=delegate{if(OnExitRoute!=null)OnExitRoute();};
         InitPractice();
         InitOperations();
+        InitKeyLight();InitShare();
         InitDashboard();
         Validate();
     }
@@ -441,7 +443,7 @@ internal sealed partial class OptionsForm
             previousOutputs=null;panelSession=null;lastScreenKind="";
             UpdatePanelControls();
         }
-        Btn("ArrangeScreens").IsEnabled=!busy;
+        Btn("ArrangeScreens").IsEnabled=false;
         Find<FrameworkElement>("DisplaySliders").IsEnabled=!busy;
         Find<FrameworkElement>("LampRows").IsEnabled=!busy;
         Find<UniformGrid>("Scenes").IsEnabled=!busy && Find<StackPanel>("LampRows").Children.Count>0;
