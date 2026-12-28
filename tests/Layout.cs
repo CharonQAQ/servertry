@@ -32,7 +32,7 @@ class LayoutCheck {
    f.Find<TextBlock>("RouteLabel").Text=server?"已验证 · 可手动接管":"全屏纯黑 · 保持当前显示布局";
 
    f.Find<Button>("StartRoute").IsEnabled=f.Find<Button>("Reconnect").IsEnabled=true;
-   f.Find<TextBlock>("Reason").Text="正式接管不限时。按 Ctrl + Alt + Shift + F10 恢复显示。";
+   f.Find<TextBlock>("Reason").Text="正式接管不限时。按住 1、2、3，再按 Esc 恢复显示。";
    f.Find<Expander>("Maintenance").IsExpanded=i>=12;
    int set=(i%60)/10;
    double w=new double[]{1828,1097,426,340,290,1920}[set],h=new double[]{1095,569,470,530,410,1040}[set];
@@ -44,7 +44,7 @@ class LayoutCheck {
    var save=f.Find<Button>("Save");var cancel=f.Find<Button>("Cancel");var a=save.TranslatePoint(new Point(),root);
    if(tab!="Home" && tab!="HealthTab")Check(a.X>=0 && a.X+save.ActualWidth*save.TransformToAncestor(root).TransformBounds(new Rect(0,0,1,1)).Width<=width+1 && a.Y>=0 && save.TransformToAncestor(root).TransformBounds(new Rect(save.RenderSize)).Bottom<=height+2 && cancel.TranslatePoint(new Point(),root).X>=0,"footer "+i+" "+a);
    Check(sc.ViewportHeight>0 && (!server || set!=1 || sc.ScrollableHeight>0),"scrolling");
-   foreach(string item in server?new[]{"Trial","Reconnect","StartRoute","Scan","ServerAuto","ServerMore"}:tab=="RemoteTab"?new[]{"UseWatch","UseControl","Apps","BlockRdp","ControlBlack"}:tab=="PhysicalTab"?new[]{"Minutes","SecMore","Automatic"}:tab=="ScheduleTab"?new[]{"DayLevel","NightTime"}:tab=="KeysTab"?new[]{"Hotkeys"}:tab=="Home"?new[]{"BlackNow","HostNow","PauseNow"}:tab=="TasksTab"?new[]{"AddTask"}:tab=="GeneralTab"?new[]{"Login","WarnLoad"}:tab=="HealthTab"?new[]{"LoadRAM","Chart"}:new[]{"Native","Ddc"}){
+   foreach(string item in server?new[]{"Trial","Reconnect","StartRoute","Scan","ServerAuto","ServerMore"}:tab=="RemoteTab"?new[]{"UseWatch","UseControl","Apps","BlockRdp","ControlBlack"}:tab=="PhysicalTab"?new[]{"Minutes","SecMore","Automatic"}:tab=="ScheduleTab"?new[]{"DayLevel","NightTime"}:tab=="KeysTab"?new[]{"Hotkeys","Practice"}:tab=="Home"?new[]{"BlackNow","HostNow","PauseNow"}:tab=="TasksTab"?new[]{"AddTask"}:tab=="GeneralTab"?new[]{"Login","WarnLoad"}:tab=="HealthTab"?new[]{"LoadRAM","Chart"}:new[]{"Native","Ddc"}){
       var el=f.Find<FrameworkElement>(item);
       var rect=el.TransformToAncestor(root).TransformBounds(new Rect(el.RenderSize));
       Check(rect.X>=0 && rect.Right<=width+1 && rect.Width>10,"clipped "+item+" "+rect+" "+width);

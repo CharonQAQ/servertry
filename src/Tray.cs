@@ -146,7 +146,7 @@ internal sealed partial class TrayApp : ApplicationContext
             lastTitle=title;
             remoteInfo.Visible=true;
             remoteInfo.Text=title;
-            tray.Text="servertry · "+title+"\nCtrl + Alt + Shift + F10 退出";
+            tray.Text="servertry · "+title+"\n按住 1+2+3，再按 Esc 退出";
         }
     }
     void CheckServerOutput(){
@@ -483,13 +483,19 @@ internal sealed partial class TrayApp : ApplicationContext
 
     void StartServer(DisplayPlan plan,bool trial,bool reconnect,bool direct=false){
         if(!trial)dispatch.Acquire();
-        try{route=new RouteSession(plan,trial,reconnect,direct);}
-        catch{dispatch.Release();throw;}
+        try{
+            route=new RouteSession(plan,trial,reconnect,direct);
+            if(!trial)StartChord(route);
+        }catch{
+            if(route!=null)route.Stop();
+            StopChord();dispatch.Release();throw;
+        }
         releaseStable=0;
         Rearm();
     }
     void EndServer(){
         if(route==null || route.Trial || route.Cancelled)return;
+        StopChord();
         route.Reason="manual";
         route.Stop();
         RefreshStatus(0);
@@ -565,7 +571,7 @@ internal sealed partial class TrayApp : ApplicationContext
         if(!done.Poll(out code))return;
         route=null;
         if(marker!=null){marker.Dispose();marker=null;}
-        dispatch.Release();
+        StopChord();dispatch.Release();
         if(!done.Trial){
             paused=true;
             releaseStable=0;
@@ -629,7 +635,7 @@ internal sealed partial class TrayApp : ApplicationContext
         stopping = true;
         EndOperations();
         lights.Close();dispatch.Bind(false);
-        dispatch.Release();
+        StopChord();dispatch.Release();
         if(route!=null)route.Stop();
         timer.Stop();
         if(marker!=null){marker.Dispose();marker=null;}
@@ -650,7 +656,7 @@ internal sealed partial class TrayApp : ApplicationContext
             finishTest.Dispose();
             tray.Dispose();
             menu.Dispose();
-            dispatch.Dispose();
+            StopChord();dispatch.Dispose();
             if (moon != SystemIcons.Application) moon.Dispose();
         }
         base.Dispose(disposing);

@@ -97,7 +97,7 @@ internal sealed class DirectMarker : Form {
         confirm.ForeColor=Color.FromArgb(16,16,16);confirm.FlatStyle=FlatStyle.Flat;confirm.FlatAppearance.BorderSize=0;
         confirm.Text="我在远端看到了这块屏";confirm.TabStop=false;
         confirm.Click+=delegate{if(session.ConfirmDirect(new DisplayApi()))UpdateStatus(session);else description.Text="显示布局正在变化，请稍后再试。";};
-        var help=new Label{Text="点击后请断开远程    ·    Ctrl + Alt + Shift + F10 提前结束",Bounds=new Rectangle(30,213,600,46)};
+        var help=new Label{Text="点击后请断开远程    ·    按住 1、2、3 再按 Esc 结束",Bounds=new Rectangle(30,213,600,46)};
         Controls.AddRange(new Control[]{heading,description,confirm,help});
     }
     internal void UpdateStatus(RouteSession session){

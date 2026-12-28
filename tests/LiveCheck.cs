@@ -11,6 +11,11 @@ class LiveCheck{
    if(args.Length==1 && args[0]=="--display-worker")return RouteWorker.Run();
    try{
     AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges",false);
+    var chord=new ExitChord();
+    Check(!chord.Step(0,true) && !chord.Step(1,true) && !chord.Step(1,true),"Esc alone or held first cannot exit");
+    Check(!chord.Step(1,false) && !chord.Step(0,true),"released digits do not exit");
+    Check(!chord.Step(1,false) && !chord.Step(2,true),"trios cannot switch between keyboards");
+    Check(!chord.Step(2,false) && chord.Step(2,true) && !chord.Step(2,true),"numpad chord fires once");
     var plan=DisplayPlan.Inspect(new FakeApi());
     var f=new OptionsForm(60,true,true,true,false,System.Drawing.SystemIcons.Application);
     var root=(Grid)f.View.Content;
@@ -40,6 +45,18 @@ class LiveCheck{
     exit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     Check(called && session.Cancelled,"exit control invokes stop");
     Check(session.Child.WaitForExit(4000)&&session.Poll(out code)&&code==15,"worker cancelled safely");
+    var manual=new RouteSession(plan,false,false,false);
+    try{
+        for(int n=0;n<40 && !manual.Switched;n++){
+            if(manual.Poll(out code))throw new Exception("mock route stopped");
+            Thread.Sleep(75);
+        }
+        Check(manual.Switched,"mock unlimited session started");
+        var gesture=new ExitChord();
+        gesture.Step(1,false);
+        if(gesture.Step(1,true)){manual.Reason="manual";manual.Stop();}
+        Check(manual.Cancelled && manual.Child.WaitForExit(4000) && manual.Poll(out code) && code==15,"digit row chord stops simulated unlimited session");
+    }finally{if(!manual.Cancelled)manual.Stop();}
     f.TrialEnded(null,"已退出");
     Check(exit.Visibility==Visibility.Collapsed && f.Find<Button>("Save").Visibility==Visibility.Visible && f.Find<Button>("Save").IsEnabled,"normal controls restored");
     return 0;

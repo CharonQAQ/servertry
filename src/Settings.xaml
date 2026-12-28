@@ -148,7 +148,7 @@
      <Path Data="M9 6H22L19 11H6Z M9 13H22L19 18H6Z M9 20H19L16 23H7Z" Fill="{DynamicResource Inverse}"/>
     </Border>
     <TextBlock Text="servertry" FontSize="21" FontFamily="Segoe UI" FontWeight="Bold" Margin="9,-3,0,0" VerticalAlignment="Center"/>
-    <TextBlock Name="Version" Text="7.0" FontSize="12" Margin="9,2,0,0" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
+    <TextBlock Name="Version" Text="7.0.1" FontSize="12" Margin="9,2,0,0" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
    </StackPanel>
    <StackPanel Name="TitleActions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
     <Button Name="Minimize" Style="{StaticResource CaptionButton}" Height="54" Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化"/>
@@ -276,7 +276,8 @@
       <StackPanel Name="ConfigPanel" Visibility="Collapsed">
        <TextBlock Name="RouteLabel" Style="{StaticResource Note}" Margin="0,0,0,11" Visibility="Collapsed"/>
     <Border Name="ServerHealth" Visibility="Collapsed" Style="{StaticResource Box}"><StackPanel>
-     <TextBlock Text="主机状态" Style="{StaticResource Heading}"/><TextBlock Name="ServerStats" TextWrapping="Wrap" FontSize="14" LineHeight="22" Margin="0,7,0,0"/>
+     <TextBlock Text="主机状态" Style="{StaticResource Heading}"/>
+     <TextBlock TextWrapping="Wrap" Text="按住 1、2、3 再按 Esc 退出。备用键为 Ctrl + Alt + Shift + F10。" Margin="0,7,0,0"/><TextBlock Name="ServerStats" TextWrapping="Wrap" FontSize="14" LineHeight="22" Margin="0,7,0,0"/>
     </StackPanel></Border>
     <StackPanel Name="RoutePanel" Visibility="Collapsed">
      <Border Background="{DynamicResource Tile}" BorderBrush="{DynamicResource Hair}" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,0,7">
@@ -427,7 +428,7 @@
       <CheckBox Name="WarnLink" Content="网络或外接电源变化时提醒"/>
       <TextBlock Style="{StaticResource Note}" Margin="0,5,0,0" Text="记录网络连接变化和供电切换。通知不会调整电源或结束进程。"/>
      </StackPanel></Border>
-     <Border Style="{StaticResource Box}"><DockPanel><TextBlock Text="7.0.0" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center"/><TextBlock Text="servertry" FontWeight="SemiBold"/></DockPanel></Border>
+     <Border Style="{StaticResource Box}"><DockPanel><TextBlock Text="7.0.1" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center"/><TextBlock Text="servertry" FontWeight="SemiBold"/></DockPanel></Border>
     </StackPanel>
     <StackPanel Name="TasksPanel" Visibility="Collapsed">
      <Border Style="{StaticResource Box}">
@@ -540,8 +541,12 @@
       <TextBlock Style="{StaticResource Note}" Text="按 Esc 或双击鼠标左键。" Margin="0,4,0,0"/>
      </StackPanel></Border>
      <Border Style="{StaticResource Box}"><StackPanel>
-      <TextBlock Text="退出服务器模式"/>
-      <TextBlock Style="{StaticResource Note}" Text="按 Ctrl + Alt + Shift + F10 恢复显示。部分远程软件可能会拦截此组合键。" Margin="0,4,0,0"/>
+      <DockPanel><Button Name="Practice" DockPanel.Dock="Right" Content="测试按键" Width="108"/><TextBlock Style="{StaticResource Heading}" Text="退出服务器模式"/></DockPanel>
+      <TextBlock Text="同时按住 1 + 2 + 3，再按 Esc" FontSize="16" Margin="0,12,0,0" TextWrapping="Wrap"/>
+      <TextBlock Style="{StaticResource Note}" Margin="0,8,0,0" LineHeight="21" Text="三个数字不用按顺序。可使用主键盘数字行，或开启 Num Lock 后使用小键盘。远程软件转发同一组合也可能触发退出。"/>
+      <TextBlock Name="PracticeResult" Style="{StaticResource Note}" Margin="0,8,0,0" Text="测试只检测按键，不会切换显示器。"/>
+      <Border Style="{StaticResource Divider}"/>
+      <TextBlock Style="{StaticResource Note}" Text="备用退出键为 Ctrl + Alt + Shift + F10。部分笔记本需要同时按 Fn。"/>
      </StackPanel></Border>
     </StackPanel>
       </StackPanel>

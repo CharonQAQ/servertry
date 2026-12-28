@@ -16,6 +16,7 @@ internal sealed partial class OptionsForm {
     static readonly string[] panels={"HomePanel","HealthPanel","TasksPanel","RoutePanel","LightPanel","SchedulePanel","PhysicalPanel","RemotePanel","KeysPanel","GeneralPanel"};
     internal void SelectPage(string tab){
         if(testing || tryingRoute)return;
+        StopPractice("测试已取消。");
         if(!openingLive){
             if(Inspecting && ReadServer()==0){Input("ServerMinutes").Focus();return;}
             if(Find<StackPanel>("PhysicalPanel").Visibility==Visibility.Visible && ReadTime()==0){Input("Minutes").Focus();return;}
@@ -30,7 +31,7 @@ internal sealed partial class OptionsForm {
         Show("RouteLabel",tab=="Inspect");
         if(tab=="PhysicalTab")RouteLabel();
         Txt("PageTitle").Text=Btn(tab).Content.ToString();
-        Txt("Hint").Text=tab=="Inspect"?"Ctrl + Alt + Shift + F10 退出接管":tab=="Home"?"亮度和计时操作立即生效":tab=="PhysicalTab"?"按 Esc 或双击左键恢复画面":"更改设置后请保存";
+        Txt("Hint").Text=tab=="Inspect"?"按住 1 + 2 + 3，再按 Esc 退出":tab=="Home"?"亮度和计时操作立即生效":tab=="PhysicalTab"?"按 Esc 或双击左键恢复画面":"更改设置后请保存";
         Find<ScrollViewer>("PageScroll").ScrollToTop();
         if(tab=="Inspect")ScanRoute(null);
         if(tab=="Home" && LightsPanel!=null)LightsPanel.Refresh();

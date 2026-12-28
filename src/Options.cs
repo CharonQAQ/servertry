@@ -304,6 +304,7 @@ internal sealed partial class OptionsForm
         Btn("Reconnect").Click+=delegate{BeginRoute(true,true);};
         Btn("Legacy").Click+=delegate{BeginRoute(true);};
         Btn("ExitRoute").Click+=delegate{if(OnExitRoute!=null)OnExitRoute();};
+        InitPractice();
         InitOperations();
         InitDashboard();
         Validate();
@@ -320,7 +321,7 @@ internal sealed partial class OptionsForm
                 (direct?"在远端点击确认按钮，然后断开。点击后 15 秒恢复，最长 90 秒。只有独立虚拟屏单独输出时才显示按钮。":
                  reconnect?"检测到 UU 显示信号消失 15 秒后尝试恢复。关闭防窥时可能检测不到，最长 10 分钟。":
                  "正式接管不限时。键鼠输入和关闭设置不会退出。请确认已保存工作，远程操作期间实体屏仍有可能亮起。")+
-                "\n\n按 Ctrl + Alt + Shift + F10 可退出。若 UU 占用显示，将等它释放。系统卡死时无法保证恢复。现在开始吗？";
+                "\n\n退出时同时按住 1、2、3，再按 Esc。备用键为 Ctrl + Alt + Shift + F10。若 UU 占用显示，将等它释放。系统卡死时无法保证恢复。现在开始吗？";
             if(MessageBox.Show(View,prompt,direct?"虚拟屏直连测试":reconnect?"10 分钟回连检查":"立即接管",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             var fresh=DisplayPlan.Inspect(new DisplayApi());
             if(!fresh.Ready || fresh.Key!=plan.Key || fresh.Key!=RoutePolicy.Approved() ||
@@ -379,7 +380,7 @@ internal sealed partial class OptionsForm
         if(clone)Txt("RouteLabel").Text="当前正在复制显示 · 可将虚拟屏切换为待命";
         if(plan.Ready && plan.Original.PanelOnly && testedKey==null)
             Txt("RouteState").Text="普通模式 · 仅内屏输出";
-        Txt("Reason").Text=plan.Reason??message??(valid?"正式接管不限时。按 Ctrl + Alt + Shift + F10 恢复显示。":"请在本机完成 10 秒试切。");
+        Txt("Reason").Text=plan.Reason??message??(valid?"正式接管不限时。按住 1、2、3，再按 Esc 恢复显示。":"请在本机完成 10 秒试切。");
         Btn("Legacy").IsEnabled=Btn("StartRoute").IsEnabled=valid && !tryingRoute;
         Btn("Reconnect").IsEnabled=valid && plan.Original.PanelOnly && !tryingRoute;
         if(!valid && Box("ServerAuto").IsChecked!=true)Box("ServerAuto").IsEnabled=false;
@@ -404,7 +405,7 @@ internal sealed partial class OptionsForm
         Txt("RouteState").SetResourceReference(TextBlock.ForegroundProperty,state.Warning?"Inverse":"Ink");
         Txt("Reason").Text=state.Warning?state.Advice:session.Direct?
             (session.Confirmed?"已收到点击。请断开远程，等待恢复。":"请从远端点击确认按钮。"):
-            "关闭此窗口不会退出。可用下方按钮、快捷键或托盘恢复显示。";
+            "按住 1、2、3，再按 Esc 恢复显示。关闭窗口不会退出接管。";
         Btn("ExitRoute").IsEnabled=!session.Cancelled;
         Btn("ExitRoute").Visibility=Visibility.Visible;
         Btn("ExitRoute").Content=session.Reconnect?"结束测试":"退出接管";
@@ -414,6 +415,7 @@ internal sealed partial class OptionsForm
             remote || session.UuOwns?"已检测到 UU 显示信号。":"尚未检测到 UU 显示信号。");
     }
     void RouteBusy(bool busy){
+        if(busy)StopPractice("测试已取消。");
         tryingRoute=busy;
         Show("ServerHealth",busy);
         Find<UniformGrid>("NavItems").IsEnabled=!busy;
