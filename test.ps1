@@ -13,14 +13,22 @@ try {
     Set-Content .\bin\WorkerMock.cs $worker -Encoding UTF8
     (Get-Content .\src\Options.cs -Encoding UTF8 -Raw).Replace('new DisplayApi()', 'new FakeApi()') | Set-Content .\bin\OptionsMock.cs -Encoding UTF8
     $rest = @($sources | Where-Object { $_ -notmatch '\\(RouteWorker|Options)\.cs$' })
-    $cases = @('LayoutCheck','LiveCheck','DashboardCheck')
+    $cases = @('LayoutCheck','LiveCheck','DashboardCheck','OperationsCheck')
     if (!$Quick) { $cases += 'Tests' }
     foreach ($case in $cases) {
         $exe = ".\bin\$case.exe"
         $files = @(Get-ChildItem .\tests\*.cs | ForEach-Object { $_.FullName })
         & $csc /target:exe "/out:$exe" "/main:$case" @common @rest bin\WorkerMock.cs bin\OptionsMock.cs @files
         if ($LASTEXITCODE) { throw "$case compile" }
-        if ($Probe -and $case -eq 'DashboardCheck') { & $exe --probe } else { & $exe }
+        if ($case -eq 'OperationsCheck' -and !$Quick) {
+            $fixtureFiles = foreach ($n in 1..3) {
+                $target = Join-Path "$PSScriptRoot\bin" ("Fixture"+[guid]::NewGuid().ToString('N').Substring(0,10)+".exe")
+                & $csc /nologo /codepage:65001 /target:winexe /main:WatchFixture "/out:$target" @common @rest bin\WorkerMock.cs bin\OptionsMock.cs @files | Out-Host
+                if ($LASTEXITCODE) { throw 'Fixture build failed' }
+                $target
+            }
+            & $exe @fixtureFiles
+        } elseif ($Probe -and $case -eq 'DashboardCheck') { & $exe --probe } else { & $exe }
         if ($LASTEXITCODE) { throw "$case failed" }
     }
 } finally { Pop-Location }

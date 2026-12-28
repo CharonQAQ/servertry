@@ -1,34 +1,33 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="servertry 设置" Width="1024" Height="720" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
- Background="#F0F3F9" Foreground="#151515" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="15"
+ Title="servertry" Width="1080" Height="764" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+ Background="{DynamicResource Base}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="15"
  UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
  <Window.Resources>
   <Style TargetType="Button">
-   <Setter Property="Background" Value="#FCFCFD"/><Setter Property="BorderBrush" Value="#D5D8DD"/>
-   <Setter Property="Foreground" Value="#171717"/><Setter Property="Height" Value="34"/><Setter Property="FontSize" Value="14"/>
+   <Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Edge}"/>
+   <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Height" Value="34"/><Setter Property="FontSize" Value="14"/>
    <Setter Property="Padding" Value="15,0"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border Name="Plate" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5">
+    <Border Name="Plate" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
      <Grid>
       <Border Name="Wash" CornerRadius="4"/>
       <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
      </Grid>
     </Border>
     <ControlTemplate.Triggers>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Background" Value="#10000000"/></Trigger>
-     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Plate" Property="BorderBrush" Value="#104B5D"/></Trigger>
-     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Background" Value="#20000000"/></Trigger>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Plate" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Background" Value="{DynamicResource Press}"/></Trigger>
      <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".48"/></Trigger>
     </ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Nav" TargetType="Button">
-   <Setter Property="Height" Value="40"/><Setter Property="Padding" Value="13,0"/>
-   <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#141414"/>
+   <Setter Property="Height" Value="42"/><Setter Property="Padding" Value="13,0"/>
+   <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border Background="{TemplateBinding Background}" CornerRadius="6" Name="Back">
+    <Border Background="{TemplateBinding Background}" CornerRadius="8" Name="Back">
      <Grid ClipToBounds="True">
-      <Border Name="Mark" Background="#104B5D" CornerRadius="2" Width="4" Height="23" HorizontalAlignment="Left" Visibility="Collapsed"/>
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" Name="NavContent">
        <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Width="22" TextAlignment="Center" VerticalAlignment="Center"/>
        <TextBlock Name="Caption" Text="{TemplateBinding Content}" FontWeight="Normal" FontSize="14" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -37,9 +36,9 @@
     </Border>
     <ControlTemplate.Triggers>
      <Trigger Property="Padding" Value="0"><Setter TargetName="Caption" Property="Visibility" Value="Collapsed"/><Setter TargetName="NavContent" Property="HorizontalAlignment" Value="Center"/></Trigger>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="#E3E6EC"/></Trigger>
-     <Trigger Property="FontWeight" Value="SemiBold"><Setter TargetName="Back" Property="Background" Value="#D1D5DB"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
-     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Back" Property="Background" Value="#C9CDD2"/></Trigger>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="{DynamicResource Tile}"/></Trigger>
+     <Trigger Property="FontWeight" Value="SemiBold"><Setter TargetName="Back" Property="Background" Value="{DynamicResource Ink}"/><Setter Property="Foreground" Value="{DynamicResource Inverse}"/><Setter TargetName="Caption" Property="FontWeight" Value="SemiBold"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Back" Property="Background" Value="{DynamicResource Ink}"/><Setter Property="Foreground" Value="{DynamicResource Inverse}"/></Trigger>
      <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
     </ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter>
@@ -47,48 +46,48 @@
   <Style x:Key="CaptionButton" TargetType="Button">
    <Setter Property="Width" Value="46"/><Setter Property="Height" Value="32"/><Setter Property="VerticalAlignment" Value="Top"/>
    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="FontSize" Value="10"/>
-   <Setter Property="Foreground" Value="#36393D"/><Setter Property="Focusable" Value="False"/>
+   <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Focusable" Value="False"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
     <Border Name="Back" Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
     <ControlTemplate.Triggers>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="#13000000"/></Trigger>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
      <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="Tag" Value="exit"/></MultiTrigger.Conditions>
-      <Setter TargetName="Back" Property="Background" Value="#C42B1C"/><Setter Property="Foreground" Value="White"/>
+      <Setter TargetName="Back" Property="Background" Value="{DynamicResource Ink}"/><Setter Property="Foreground" Value="{DynamicResource Inverse}"/>
      </MultiTrigger>
      <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".65"/></Trigger>
     </ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style TargetType="CheckBox">
-   <Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Foreground" Value="#161616"/>
+   <Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
    <Setter Property="FontSize" Value="15"/><Setter Property="MinHeight" Value="26"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
     <DockPanel Background="Transparent">
-     <Border Name="Track" DockPanel.Dock="Right" VerticalAlignment="Center" Background="#FAFBFD" BorderThickness="1.2" BorderBrush="#424242" CornerRadius="11" Width="44" Height="21" Margin="12,0,0,0">
-      <Ellipse Name="Dot" Width="12" Height="12" HorizontalAlignment="Left" Margin="4,0" Fill="#424242"/>
+     <Border Name="Track" DockPanel.Dock="Right" VerticalAlignment="Center" Background="{DynamicResource Surface}" BorderThickness="1.2" BorderBrush="{DynamicResource Sub}" CornerRadius="11" Width="44" Height="21" Margin="12,0,0,0">
+      <Ellipse Name="Dot" Width="12" Height="12" HorizontalAlignment="Left" Margin="4,0" Fill="{DynamicResource Sub}"/>
      </Border>
      <TextBlock Name="Binary" DockPanel.Dock="Right" FontSize="14" Text="关闭" Margin="12,0,0,0" VerticalAlignment="Center"/>
      <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" VerticalAlignment="Center"/>
     </DockPanel>
     <ControlTemplate.Triggers>
      <Trigger Property="IsChecked" Value="True">
-      <Setter TargetName="Track" Property="Background" Value="#104B5D"/><Setter TargetName="Track" Property="BorderBrush" Value="#104B5D"/>
-      <Setter TargetName="Dot" Property="Fill" Value="White"/><Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>
+      <Setter TargetName="Track" Property="Background" Value="{DynamicResource Ink}"/><Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Ink}"/>
+      <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Inverse}"/><Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>
       <Setter TargetName="Binary" Property="Text" Value="启用"/>
      </Trigger>
      <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Dot" Property="Height" Value="14"/><Setter TargetName="Dot" Property="Width" Value="14"/></Trigger>
-     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#048DB5"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
     </ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Note" TargetType="TextBlock">
-   <Setter Property="Foreground" Value="#55585D"/><Setter Property="FontSize" Value="13"/><Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="Foreground" Value="{DynamicResource Sub}"/><Setter Property="FontSize" Value="13"/><Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
   <Style x:Key="Box" TargetType="Border">
-   <Setter Property="Background" Value="#F9FAFD"/><Setter Property="CornerRadius" Value="4"/><Setter Property="BorderBrush" Value="#DFE2E8"/>
-   <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="18,17"/><Setter Property="MinHeight" Value="63"/>
-   <Setter Property="Margin" Value="0,0,0,7"/>
+   <Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="CornerRadius" Value="12"/><Setter Property="BorderBrush" Value="{DynamicResource Hair}"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="20,18"/><Setter Property="MinHeight" Value="63"/>
+   <Setter Property="Margin" Value="0,0,0,12"/>
   </Style>
   <Style TargetType="ScrollBar">
    <Setter Property="Width" Value="12"/>
@@ -105,12 +104,13 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style TargetType="TextBox">
+   <Setter Property="CaretBrush" Value="{DynamicResource Ink}"/><Setter Property="SelectionBrush" Value="{DynamicResource Sub}"/>
    <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="TextAlignment" Value="Center"/>
    <Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="Transparent"/><Setter Property="FontFamily" Value="Segoe UI"/>
-   <Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#161616"/>
+   <Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
   </Style>
   <Style x:Key="Step" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Padding" Value="0"/><Setter Property="FontSize" Value="18"/><Setter Property="Width" Value="30"/><Setter Property="Height" Value="30"/><Setter Property="Background" Value="#FAFAFC"/>
+   <Setter Property="Padding" Value="0"/><Setter Property="FontSize" Value="18"/><Setter Property="Width" Value="30"/><Setter Property="Height" Value="30"/><Setter Property="Background" Value="{DynamicResource Surface}"/>
   </Style>
   <ControlTemplate x:Key="Part" TargetType="RepeatButton">
    <Border Background="Transparent"><Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}"/></Border>
@@ -119,105 +119,173 @@
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
     <Grid Height="28" Background="Transparent">
      <Track x:Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{Binding Value,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
-      <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Template="{StaticResource Part}" Background="#104B5D" Focusable="False"/></Track.DecreaseRepeatButton>
-      <Track.Thumb><Thumb Width="19" Height="19"><Thumb.Template><ControlTemplate TargetType="Thumb"><Grid><Ellipse Fill="#FCFCFC" Stroke="#CECFD2"/><Ellipse Fill="#104B5D" Margin="4"/></Grid></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-      <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Template="{StaticResource Part}" Background="#B9BABC" Focusable="False"/></Track.IncreaseRepeatButton>
+      <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Template="{StaticResource Part}" Background="{DynamicResource Ink}" Focusable="False"/></Track.DecreaseRepeatButton>
+      <Track.Thumb><Thumb Width="19" Height="19"><Thumb.Template><ControlTemplate TargetType="Thumb"><Grid><Ellipse Fill="{DynamicResource Surface}" Stroke="{DynamicResource Edge}"/><Ellipse Fill="{DynamicResource Ink}" Margin="4"/></Grid></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Template="{StaticResource Part}" Background="{DynamicResource Edge}" Focusable="False"/></Track.IncreaseRepeatButton>
      </Track>
     </Grid>
    </ControlTemplate></Setter.Value></Setter>
   </Style>
+  <Style x:Key="Symbol" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="FontSize" Value="17"/><Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="Command" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Ink}"/><Setter Property="Foreground" Value="{DynamicResource Inverse}"/><Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style x:Key="Heading" TargetType="TextBlock">
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="16"/><Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="Divider" TargetType="Border">
+   <Setter Property="Background" Value="{DynamicResource Hair}"/><Setter Property="Height" Value="1"/><Setter Property="Margin" Value="0,14"/>
+  </Style>
  </Window.Resources>
- <Grid Background="#F0F3F9"><Grid Name="LayoutRoot">
-  <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <Grid Name="Header" Background="Transparent">
-   <TextBlock Text="servertry 设置" FontSize="13" Margin="22,2,0,0" VerticalAlignment="Center" Foreground="#1A1A1A"/>
-   <StackPanel Name="TitleActions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-    <Button Name="Minimize" Style="{StaticResource CaptionButton}" Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化"/>
-    <Button Name="Maximize" Style="{StaticResource CaptionButton}" Content="&#xE922;" AutomationProperties.Name="最大化" ToolTip="最大化"/>
-    <Button Name="CloseWindow" Tag="exit" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" AutomationProperties.Name="关闭" ToolTip="关闭"/>
+
+ <Grid Background="{DynamicResource Base}"><Grid Name="LayoutRoot">
+  <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <Grid Name="Header" Background="{DynamicResource Surface}">
+   <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
+    <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Ink}">
+     <Path Data="M9 6H22L19 11H6Z M9 13H22L19 18H6Z M9 20H19L16 23H7Z" Fill="{DynamicResource Inverse}"/>
+    </Border>
+    <TextBlock Text="servertry" FontSize="21" FontFamily="Segoe UI" FontWeight="Bold" Margin="9,-3,0,0" VerticalAlignment="Center"/>
+    <TextBlock Name="Version" Text="7.0" FontSize="12" Margin="9,2,0,0" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
    </StackPanel>
+   <StackPanel Name="TitleActions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+    <Button Name="Minimize" Style="{StaticResource CaptionButton}" Height="54" Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化"/>
+    <Button Name="Maximize" Style="{StaticResource CaptionButton}" Height="54" Content="&#xE922;" AutomationProperties.Name="最大化" ToolTip="最大化"/>
+    <Button Name="CloseWindow" Tag="exit" Style="{StaticResource CaptionButton}" Height="54" Content="&#xE8BB;" AutomationProperties.Name="关闭" ToolTip="关闭"/>
+   </StackPanel>
+   <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Hair}"/>
   </Grid>
-  <Grid Name="Body" Grid.Row="1" MaxWidth="1432">
+  <Grid Name="Body" Grid.Row="1" MaxWidth="1440">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-   <Grid.ColumnDefinitions><ColumnDefinition Width="312"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-   <Grid Grid.Row="1" Name="Sidebar" Margin="16,3,12,16">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="222"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Border Name="Rail" Grid.Row="1" Background="{DynamicResource Surface}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource Hair}"/>
+   <Grid Grid.Row="1" Name="Sidebar">
+    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-     <UniformGrid Name="NavItems" Rows="7" Columns="1" VerticalAlignment="Top">
-      <Button Name="Home" Content="通用" ToolTip="通用" Style="{StaticResource Nav}" Margin="0,3" Tag="&#xE713;"/>
-      <Button Name="LightTab" Content="显示器设置" ToolTip="显示器设置" Style="{StaticResource Nav}" Margin="0,3" Tag="&#xE7F4;"/>
-      <Button Name="ScheduleTab" Content="定时调光" ToolTip="定时调光" Style="{StaticResource Nav}" Margin="0,3" Tag="&#xE823;"/>
-      <Button Name="PhysicalTab" Content="自动黑屏" ToolTip="自动黑屏" Style="{StaticResource Nav}" Margin="0,3" Tag="&#xE708;"/>
-      <Button Name="Inspect" Content="主机模式" ToolTip="主机模式" Style="{StaticResource Nav}" Margin="0,3" Tag="&#xE968;"/>
-      <Button Name="RemoteTab" Content="远程避让" ToolTip="远程避让" Style="{StaticResource Nav}" Margin="0,3" Tag="&#xE8AF;"/>
-      <Button Name="KeysTab" Content="快捷键" ToolTip="快捷键" Style="{StaticResource Nav}" Margin="0,3" Tag="&#xE765;"/>
+     <UniformGrid Name="NavItems" Rows="10" Columns="1" VerticalAlignment="Top">
+      <Button Name="Home" Content="主机概览" ToolTip="主机概览" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE80F;"/>
+      <Button Name="HealthTab" Content="主机健康" ToolTip="主机健康" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE9D9;"/>
+      <Button Name="TasksTab" Content="任务守护" ToolTip="任务守护" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE9D5;"/>
+      <Button Name="Inspect" Content="服务器模式" ToolTip="服务器模式" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE968;"/>
+      <Button Name="LightTab" Content="显示器设置" ToolTip="显示器设置" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE7F4;"/>
+      <Button Name="ScheduleTab" Content="定时调光" ToolTip="定时调光" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE823;"/>
+      <Button Name="PhysicalTab" Content="自动黑屏" ToolTip="自动黑屏" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE708;"/>
+      <Button Name="RemoteTab" Content="远程管理" ToolTip="远程管理" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE8AF;"/>
+      <Button Name="KeysTab" Content="快捷键" ToolTip="快捷键" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE765;"/>
+      <Button Name="GeneralTab" Content="常规设置" ToolTip="常规设置" Style="{StaticResource Nav}" Margin="0,2" Tag="&#xE713;"/>
      </UniformGrid>
     </ScrollViewer>
+    <StackPanel Name="RailBottom" Grid.Row="1" Margin="10,10,8,4">
+     <Border Style="{StaticResource Divider}" Margin="0,0,0,15"/>
+     <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="{DynamicResource Ink}" Margin="0,0,8,0"/><TextBlock Text="本机运行中" FontSize="13"/></StackPanel>
+     <TextBlock Text="数据仅保存在本机" Margin="15,5,0,0" Style="{StaticResource Note}" FontSize="12"/>
+    </StackPanel>
    </Grid>
-   <Grid Name="ContentArea" Grid.Row="1" Grid.Column="1" Margin="10,0,4,0">
+   <Grid Name="ContentArea" Grid.Row="1" Grid.Column="1">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Grid Margin="0,2,24,17">
-     <TextBlock Name="PageTitle" Text="通用" FontSize="28" FontWeight="SemiBold"/>
+    <Grid Name="Headline" Margin="0,0,26,18">
+     <TextBlock Name="PageTitle" FontSize="26" FontWeight="SemiBold"/>
+     <Border Background="{DynamicResource Tile}" BorderBrush="{DynamicResource Hair}" BorderThickness="1" Padding="3" CornerRadius="9" HorizontalAlignment="Right" VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal">
+       <Button Name="Theme0" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="35" Height="26" Padding="0" Content="&#xE7F4;" ToolTip="跟随系统" AutomationProperties.Name="跟随系统"/>
+       <Button Name="Theme1" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="35" Height="26" Padding="0" Content="&#xE706;" ToolTip="浅色" AutomationProperties.Name="浅色"/>
+       <Button Name="Theme2" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Width="35" Height="26" Padding="0" Content="&#xE708;" ToolTip="深色" AutomationProperties.Name="深色"/>
+      </StackPanel>
+     </Border>
     </Grid>
     <ScrollViewer Grid.Row="1" Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-     <StackPanel Name="Cards" Margin="0,0,24,14">
+     <StackPanel Name="Cards">
       <StackPanel Name="HomePanel">
+       <Grid Margin="0,0,0,13">
+        <TextBlock Name="Mode" Text="主机模式" Foreground="{DynamicResource Sub}" FontSize="13"/>
+        <TextBlock Name="Uptime" Text="正在读取运行时间" Foreground="{DynamicResource Sub}" FontSize="13" HorizontalAlignment="Right"/>
+       </Grid>
+       <UniformGrid Rows="1" Margin="-5,0,-5,14">
+        <Border Style="{StaticResource Box}" Padding="14,12" Margin="5,0">
+         <StackPanel>
+          <DockPanel><TextBlock Style="{StaticResource Symbol}" Text="&#xE950;" FontSize="15" Margin="0,0,7,0"/><TextBlock Text="处理器" FontSize="13" Foreground="{DynamicResource Sub}"/></DockPanel>
+          <TextBlock Name="Meter0" Text="—" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="28" Margin="0,3,0,8"/>
+          <Grid Height="4"><Border Background="{DynamicResource Tile}" CornerRadius="2"/><Border Name="Fill0" CornerRadius="2" RenderTransformOrigin="0,0.5" Background="{DynamicResource Ink}"><Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform></Border></Grid>
+         </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Box}" Padding="14,12" Margin="5,0">
+         <StackPanel>
+          <DockPanel><TextBlock Style="{StaticResource Symbol}" Text="&#xE964;" FontSize="15" Margin="0,0,7,0"/><TextBlock Text="内存" FontSize="13" Foreground="{DynamicResource Sub}"/></DockPanel>
+          <TextBlock Name="Meter1" Text="—" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="28" Margin="0,3,0,8"/>
+          <Grid Height="4"><Border Background="{DynamicResource Tile}" CornerRadius="2"/><Border Name="Fill1" CornerRadius="2" RenderTransformOrigin="0,0.5" Background="{DynamicResource Ink}"><Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform></Border></Grid>
+         </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Box}" Padding="14,12" Margin="5,0">
+         <StackPanel>
+          <DockPanel><TextBlock Style="{StaticResource Symbol}" Text="&#xEDA2;" FontSize="15" Margin="0,0,7,0"/><TextBlock Text="系统盘" FontSize="13" Foreground="{DynamicResource Sub}"/></DockPanel>
+          <TextBlock Name="Meter2" Text="—" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="28" Margin="0,3,0,8"/>
+          <Grid Height="4"><Border Background="{DynamicResource Tile}" CornerRadius="2"/><Border Name="Fill2" CornerRadius="2" RenderTransformOrigin="0,0.5" Background="{DynamicResource Ink}"><Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform></Border></Grid>
+         </StackPanel>
+        </Border>
+       </UniformGrid>
        <Border Style="{StaticResource Box}">
         <StackPanel>
          <DockPanel>
-          <Button Name="RefreshLights" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Content="&#xE72C;" Width="36" Padding="0" Background="Transparent" BorderBrush="Transparent" ToolTip="刷新显示器" AutomationProperties.Name="刷新显示器"/>
-          <Button Name="LightSettings" DockPanel.Dock="Right" FontSize="14" Content="显示器设置" Margin="5,0,4,0" Padding="10,0"/>
+          <Button Name="RefreshLights" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Content="&#xE72C;" Width="34" Padding="0" BorderBrush="Transparent" Background="Transparent" ToolTip="刷新显示器" AutomationProperties.Name="刷新显示器"/>
+          <Button Name="LightSettings" DockPanel.Dock="Right" FontSize="13" Content="显示器设置" Margin="0,0,5,0" Padding="9,0"/>
+          <TextBlock Text="&#xE7F4;" Style="{StaticResource Symbol}" Margin="0,0,12,0" FontSize="20"/>
           <StackPanel VerticalAlignment="Center">
-           <TextBlock Name="ScreenName" Text="显示器" FontSize="16"/>
-           <TextBlock Name="ScreenSize" Text="正在读取…" Style="{StaticResource Note}" Margin="0,3,0,0"/>
+           <TextBlock Name="ScreenName" Text="显示器" Style="{StaticResource Heading}"/>
+           <TextBlock Name="ScreenSize" Text="读取中…" Style="{StaticResource Note}" Margin="0,2,0,0"/>
           </StackPanel>
          </DockPanel>
          <StackPanel Name="LampRows"/>
          <TextBlock Name="LightMessage" Text="正在读取亮度…" Margin="0,8,0,0" Style="{StaticResource Note}"/>
          <CheckBox Name="Sync" Content="同步调节所有屏幕" Margin="0,8,0,0" Visibility="Collapsed"/>
-         <UniformGrid Name="Scenes" Columns="4" Margin="-4,9,-4,0" IsEnabled="False" ToolTip="调整所有可调屏幕"/>
+         <UniformGrid Name="Scenes" Columns="4" Margin="-4,8,-4,0" IsEnabled="False" ToolTip="调整所有可调屏幕"/>
         </StackPanel>
        </Border>
-       <Border Style="{StaticResource Box}">
-        <DockPanel>
-         <Button Name="BlackNow" Content="立即黑屏" DockPanel.Dock="Right" Width="112" Background="#104B5D" BorderBrush="#104B5D" Foreground="White" Margin="10,0,0,0"/>
-         <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="纯黑画面"/>
-          <TextBlock Text="按 Esc 或双击鼠标左键恢复画面。" Style="{StaticResource Note}" Margin="0,3,0,0"/>
-         </StackPanel>
-        </DockPanel>
-       </Border>
-       <Border Style="{StaticResource Box}">
-        <DockPanel>
-         <Button Name="PauseNow" Content="暂停计时" DockPanel.Dock="Right" Width="112" Margin="10,0,0,0"/>
-         <StackPanel VerticalAlignment="Center">
-          <TextBlock Name="IdleLine" Text="自动黑屏" TextWrapping="Wrap"/>
-          <TextBlock Name="Status" Text="正在检查状态" Style="{StaticResource Note}" Margin="0,3,0,0"/>
-         </StackPanel>
-        </DockPanel>
-       </Border>
-       <Border Style="{StaticResource Box}">
-        <DockPanel>
-         <Button Name="HostNow" Content="主机模式" DockPanel.Dock="Right" Width="112" Margin="10,0,0,0"/>
-         <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="虚拟屏接管"/>
-          <TextBlock Text="关闭实体屏输出，保留远程桌面。" Style="{StaticResource Note}" Margin="0,3,0,0"/>
-         </StackPanel>
-        </DockPanel>
-       </Border>
-       <Border Style="{StaticResource Box}">
-        <CheckBox Name="Login" Content="登录 Windows 时在托盘启动"/>
+       <Border Style="{StaticResource Box}" Padding="18,16">
+        <StackPanel>
+         <DockPanel>
+          <Button Name="BlackNow" Style="{StaticResource Command}" Content="立即黑屏" DockPanel.Dock="Right" Width="112" Margin="9,0,0,0"/>
+          <TextBlock Style="{StaticResource Symbol}" Text="&#xE708;" Margin="0,0,13,0"/>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock  Text="纯黑画面" FontWeight="SemiBold" TextWrapping="Wrap"/>
+           <TextBlock  Text="按 Esc 或双击左键恢复" Style="{StaticResource Note}" Margin="0,2,0,0"/>
+          </StackPanel>
+         </DockPanel>
+         <Border Style="{StaticResource Divider}"/>
+         <DockPanel>
+          <Button Name="PauseNow"  Content="暂停计时" DockPanel.Dock="Right" Width="112" Margin="9,0,0,0"/>
+          <TextBlock Style="{StaticResource Symbol}" Text="&#xE916;" Margin="0,0,13,0"/>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock Name="IdleLine" Text="自动黑屏" FontWeight="SemiBold" TextWrapping="Wrap"/>
+           <TextBlock Name="Status" Text="读取中…" Style="{StaticResource Note}" Margin="0,2,0,0"/>
+          </StackPanel>
+         </DockPanel>
+         <Border Style="{StaticResource Divider}"/>
+         <DockPanel>
+          <Button Name="HostNow"  Content="服务器模式" DockPanel.Dock="Right" Width="112" Margin="9,0,0,0"/>
+          <TextBlock Style="{StaticResource Symbol}" Text="&#xE968;" Margin="0,0,13,0"/>
+          <StackPanel VerticalAlignment="Center">
+           <TextBlock  Text="虚拟屏接管" FontWeight="SemiBold" TextWrapping="Wrap"/>
+           <TextBlock  Text="保留远程桌面，停止实体屏输出" Style="{StaticResource Note}" Margin="0,2,0,0"/>
+          </StackPanel>
+         </DockPanel>
+        </StackPanel>
        </Border>
       </StackPanel>
       <StackPanel Name="ConfigPanel" Visibility="Collapsed">
        <TextBlock Name="RouteLabel" Style="{StaticResource Note}" Margin="0,0,0,11" Visibility="Collapsed"/>
+    <Border Name="ServerHealth" Visibility="Collapsed" Style="{StaticResource Box}"><StackPanel>
+     <TextBlock Text="主机状态" Style="{StaticResource Heading}"/><TextBlock Name="ServerStats" TextWrapping="Wrap" FontSize="14" LineHeight="22" Margin="0,7,0,0"/>
+    </StackPanel></Border>
     <StackPanel Name="RoutePanel" Visibility="Collapsed">
-     <Border Background="#E6F1F6" BorderBrush="#C9E0EA" BorderThickness="1" CornerRadius="4" Padding="18,14" Margin="0,0,0,7">
+     <Border Background="{DynamicResource Tile}" BorderBrush="{DynamicResource Hair}" BorderThickness="1" CornerRadius="11" Padding="18,14" Margin="0,0,0,7">
       <StackPanel>
        <DockPanel>
-        <Path Width="18" Height="18" Stretch="Uniform" Margin="0,0,9,0" Stroke="#104B5D" StrokeLineJoin="Round" StrokeThickness="1.7" Data="M2,8 H7 L16,3 V18 L7,13 H2 Z M7,8 V13 M4,13 L6,19 H9 L7,13 M19,8 Q22,10 19,13"/>
-        <TextBlock Foreground="#104B5D" Text="远程连接须知"/>
+        <Path Width="18" Height="18" Stretch="Uniform" Margin="0,0,9,0" Stroke="{DynamicResource Ink}" StrokeLineJoin="Round" StrokeThickness="1.7" Data="M2,8 H7 L16,3 V18 L7,13 H2 Z M7,8 V13 M4,13 L6,19 H9 L7,13 M19,8 Q22,10 19,13"/>
+        <TextBlock Foreground="{DynamicResource Ink}" Text="服务器模式 · 连接前请确认"/>
        </DockPanel>
-       <TextBlock Name="Notice" Margin="0,7,0,0" TextWrapping="Wrap" FontSize="14" LineHeight="22" Foreground="#243B45"><Run>UU 远程期间关闭本机屏幕</Run>　<Run FontWeight="Bold" Foreground="#104B5D">选「不关闭」</Run><LineBreak/>先在本机接管，等内屏熄灭后再连接。</TextBlock>
+       <TextBlock Name="Notice" Margin="0,7,0,0" TextWrapping="Wrap" FontSize="14" LineHeight="22" Foreground="{DynamicResource Ink}"><Run>UU 远程期间关闭本机屏幕</Run>　<Run FontWeight="Bold" Foreground="{DynamicResource Ink}">选「不关闭」</Run><LineBreak/>先在本机接管，等内屏熄灭后再连接。</TextBlock>
        <TextBlock Style="{StaticResource Note}" Margin="0,5,0,0" LineHeight="18" Text="其他软件也请关闭自带的防窥和关屏，避免点亮内屏或改变分辨率。"/>
       </StackPanel>
      </Border>
@@ -227,20 +295,20 @@
         <TextBlock Text="独立虚拟屏" FontSize="16" VerticalAlignment="Center"/>
         <WrapPanel Name="ManualActions" HorizontalAlignment="Right">
          <Button Name="Scan" Content="刷新" FontSize="13" Margin="0,0,7,0"/>
-         <Button Name="StartRoute" Content="立即接管" Background="#104B5D" Foreground="White" IsEnabled="False"/>
+         <Button Name="StartRoute" Content="立即接管" Background="{DynamicResource Ink}" Foreground="{DynamicResource Inverse}" IsEnabled="False"/>
         </WrapPanel>
        </Grid>
-       <Border Name="StatusCard" Background="#F0F3F9" CornerRadius="4" Margin="0,11,0,8" Padding="12,10">
+       <Border Name="StatusCard" Background="{DynamicResource Base}" CornerRadius="7" Margin="0,11,0,8" Padding="12,10">
         <StackPanel>
          <TextBlock Name="RouteState" FontSize="14" TextWrapping="Wrap"/>
          <TextBlock Name="Routes" Style="{StaticResource Note}" Margin="0,5,0,0" LineHeight="19"/>
         </StackPanel>
        </Border>
-       <TextBlock Name="Reason" Foreground="#505050" TextWrapping="Wrap" FontSize="13" LineHeight="20"/>
+       <TextBlock Name="Reason" Foreground="{DynamicResource Sub}" TextWrapping="Wrap" FontSize="13" LineHeight="20"/>
        <WrapPanel Name="LocalActions" Margin="0,10,0,0">
-        <Button Name="Separate" Content="解除虚拟屏复制" FontSize="13" Visibility="Collapsed" Background="#104B5D" Foreground="White"/>
+        <Button Name="Separate" Content="解除虚拟屏复制" FontSize="13" Visibility="Collapsed" Background="{DynamicResource Ink}" Foreground="{DynamicResource Inverse}"/>
         <Button Name="Trial" Content="本机试切 10 秒" FontSize="13"/>
-        <Button Name="EnableRoute" Content="确认恢复并启用" FontSize="13" Margin="6,0,0,0" Visibility="Collapsed" Background="#104B5D" Foreground="White"/>
+        <Button Name="EnableRoute" Content="确认恢复并启用" FontSize="13" Margin="6,0,0,0" Visibility="Collapsed" Background="{DynamicResource Ink}" Foreground="{DynamicResource Inverse}"/>
        </WrapPanel>
       </StackPanel>
      </Border>
@@ -248,10 +316,10 @@
       <StackPanel>
        <Grid>
         <TextBlock Text="验证远程画面" VerticalAlignment="Center"/>
-        <Button Name="Reconnect" Content="直连测试 90 秒" HorizontalAlignment="Right" Background="#EDF2F5" Foreground="#104B5D" IsEnabled="False"/>
+        <Button Name="Reconnect" Content="直连测试 90 秒" HorizontalAlignment="Right" Background="{DynamicResource Tile}" Foreground="{DynamicResource Ink}" IsEnabled="False"/>
        </Grid>
-       <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0" LineHeight="19" Text="在远端点击绿色按钮后断开，15 秒后尝试恢复。"/>
-       <TextBlock Name="CheckResult" TextWrapping="Wrap" Foreground="#104B5D" FontSize="12" Margin="0,6,0,0" LineHeight="19" Visibility="Collapsed"/>
+       <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0" LineHeight="19" Text="在远端点击确认按钮后断开，15 秒后尝试恢复。"/>
+       <TextBlock Name="CheckResult" TextWrapping="Wrap" Foreground="{DynamicResource Ink}" FontSize="12" Margin="0,6,0,0" LineHeight="19" Visibility="Collapsed"/>
       </StackPanel>
      </Border>
      <Border Style="{StaticResource Box}">
@@ -259,22 +327,22 @@
        <CheckBox Name="ServerAuto" Content="键鼠空闲后自动接管" IsEnabled="False"/>
        <Grid Margin="0,11,0,0">
         <TextBlock Text="等待时长" VerticalAlignment="Center"/>
-        <Border Name="ServerTime" HorizontalAlignment="Right" Width="189" Background="#FCFCFD" BorderBrush="#D5D8DD" BorderThickness="1" CornerRadius="4" Padding="5">
+        <Border Name="ServerTime" HorizontalAlignment="Right" Width="189" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Padding="5">
          <DockPanel><Button Name="ServerLess" Style="{StaticResource Step}" Content="−" AutomationProperties.Name="减少接管等待时间"/>
           <Button Name="ServerMore" Style="{StaticResource Step}" Content="+" DockPanel.Dock="Right" AutomationProperties.Name="增加接管等待时间"/>
-          <TextBlock DockPanel.Dock="Right" Text="分钟" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="#55585D"/>
+          <TextBlock DockPanel.Dock="Right" Text="分钟" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource Sub}"/>
           <TextBox Name="ServerMinutes" MaxLength="4" AutomationProperties.Name="接管等待分钟数"/>
          </DockPanel>
         </Border>
        </Grid>
-       <TextBlock Name="ServerError" Text="等待时间为 1 至 1440 分钟。" Foreground="#C53938" FontSize="12" Visibility="Collapsed" Margin="0,5,0,0"/>
+       <TextBlock Name="ServerError" Text="等待时间为 1 至 1440 分钟。" Foreground="{DynamicResource Ink}" FontSize="12" Visibility="Collapsed" Margin="0,5,0,0"/>
        <TextBlock Style="{StaticResource Note}" LineHeight="19" Margin="0,9,0,0" Text="不会阻止休眠或关机。未设置远程避让时，远端空闲也可能触发接管。"/>
-       <Expander Header="更多检查与维护" Name="Maintenance" Margin="0,12,0,0" Foreground="#171717" FontSize="13">
+       <Expander Header="更多检查与维护" Name="Maintenance" Margin="0,12,0,0" Foreground="{DynamicResource Ink}" FontSize="13">
         <StackPanel>
          <TextBlock Style="{StaticResource Note}" LineHeight="18" Margin="0,9,0,0" Text="旧版回连检查依赖 UU 显示信号。关闭防窥时可能无法识别断开，需要用快捷键退出或等待 10 分钟。"/>
          <WrapPanel Margin="0,8,0,0">
           <Button Name="Legacy" Content="回连检查 10 分钟" FontSize="13" Margin="0,2,6,2" IsEnabled="False"/>
-          <Button Name="DisableRoute" Content="停用并清除验证" FontSize="13" Margin="0,2,0,2" Foreground="#954414" Visibility="Collapsed"/>
+          <Button Name="DisableRoute" Content="停用并清除验证" FontSize="13" Margin="0,2,0,2" Foreground="{DynamicResource Ink}" Visibility="Collapsed"/>
          </WrapPanel>
         </StackPanel>
        </Expander>
@@ -287,41 +355,104 @@
       <CheckBox Name="Automatic" Content="键鼠空闲后自动黑屏"/>
       <UniformGrid Name="Presets" Columns="7" Margin="-3,10,-3,4"/>
       <UniformGrid Name="TimeInputs" Columns="2" Margin="-5,0,-5,0">
-       <Border Margin="5,4" Background="#FCFCFD" BorderBrush="#D5D8DD" BorderThickness="1" CornerRadius="4" Padding="5">
+       <Border Margin="5,4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Padding="5">
         <DockPanel><Button Style="{StaticResource Step}" Name="MinLess" Content="−" AutomationProperties.Name="减一分钟"/>
          <Button Style="{StaticResource Step}" Name="MinMore" Content="+" DockPanel.Dock="Right" AutomationProperties.Name="加一分钟"/>
-         <TextBlock DockPanel.Dock="Right" Text="分钟" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="#55585D"/>
+         <TextBlock DockPanel.Dock="Right" Text="分钟" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource Sub}"/>
          <TextBox Name="Minutes" MaxLength="4" AutomationProperties.Name="分钟"/>
         </DockPanel>
        </Border>
-       <Border Margin="5,4" Background="#FCFCFD" BorderBrush="#D5D8DD" BorderThickness="1" CornerRadius="4" Padding="5">
+       <Border Margin="5,4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Padding="5">
         <DockPanel><Button Style="{StaticResource Step}" Name="SecLess" Content="−" AutomationProperties.Name="减一秒"/>
          <Button Style="{StaticResource Step}" Name="SecMore" Content="+" DockPanel.Dock="Right" AutomationProperties.Name="加一秒"/>
-         <TextBlock DockPanel.Dock="Right" Text="秒" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="#55585D"/>
+         <TextBlock DockPanel.Dock="Right" Text="秒" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource Sub}"/>
          <TextBox Name="Seconds" MaxLength="2" AutomationProperties.Name="秒"/>
         </DockPanel>
        </Border>
       </UniformGrid>
-      <TextBlock Name="Error" TextWrapping="Wrap" Text="时长需在 1 秒至 24 小时内，秒数须小于 60。" Foreground="#C53938" FontSize="12" Visibility="Collapsed" Margin="0,6,0,0"/>
+      <TextBlock Name="Error" TextWrapping="Wrap" Text="时长需在 1 秒至 24 小时内，秒数须小于 60。" Foreground="{DynamicResource Ink}" FontSize="12" Visibility="Collapsed" Margin="0,6,0,0"/>
      </StackPanel>
     </Border>
     <Border Style="{StaticResource Box}">
      <StackPanel>
       <Grid>
-       <Button Name="Test" HorizontalAlignment="Right" Foreground="#104B5D" Background="#EDF2F5" MinWidth="94" Content="开始测试"/>
+       <Button Name="Test" HorizontalAlignment="Right" Foreground="{DynamicResource Ink}" Background="{DynamicResource Tile}" MinWidth="94" Content="开始测试"/>
        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" HorizontalAlignment="Left">
-        <Path Stroke="#104B5D" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M6,1 H14 M8,1 V8 L2,17 Q1,20 4,20 H16 Q19,20 18,17 L12,8 V1 M5,13 H15"/>
+        <Path Stroke="{DynamicResource Ink}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M6,1 H14 M8,1 V8 L2,17 Q1,20 4,20 H16 Q19,20 18,17 L12,8 V1 M5,13 H15"/>
         <TextBlock Text="单次测试" Margin="9,0,0,0" VerticalAlignment="Center"/>
        </StackPanel>
       </Grid>
       <TextBlock Name="TestText" Style="{StaticResource Note}" Margin="0,7,0,1" LineHeight="19"/>
-      <ProgressBar Name="Progress" Height="4" Foreground="#104B5D" Margin="0,10,0,0" BorderThickness="0" Background="#E0EBE8" Visibility="Collapsed"/>
-      <Border Height="1" Background="#DFE2E8" Margin="0,12,0,11"/>
-      <Grid><TextBlock Text="上次自动黑屏" Style="{StaticResource Note}"/><TextBlock Name="History" Foreground="#55585D" FontSize="12" HorizontalAlignment="Right"/></Grid>
+      <ProgressBar Name="Progress" Height="4" Foreground="{DynamicResource Ink}" Margin="0,10,0,0" BorderThickness="0" Background="{DynamicResource Tile}" Visibility="Collapsed"/>
+      <Border Height="1" Background="{DynamicResource Hair}" Margin="0,12,0,11"/>
+      <Grid><TextBlock Text="上次自动黑屏" Style="{StaticResource Note}"/><TextBlock Name="History" Foreground="{DynamicResource Sub}" FontSize="12" HorizontalAlignment="Right"/></Grid>
      </StackPanel>
     </Border>
     </StackPanel>
+    <StackPanel Name="HealthPanel" Visibility="Collapsed">
+     <Border Style="{StaticResource Box}">
+      <StackPanel>
+       <DockPanel><TextBlock Name="SampleTime" Style="{StaticResource Note}" DockPanel.Dock="Right" VerticalAlignment="Center"/><TextBlock Text="运行状态" Style="{StaticResource Heading}"/></DockPanel>
+       <DockPanel Margin="0,14,0,0"><TextBlock Text="连续运行" FontSize="14" Foreground="{DynamicResource Sub}" Width="91"/><TextBlock Name="HealthTime" Text="—" TextWrapping="Wrap" TextAlignment="Right" FontSize="14"/></DockPanel><DockPanel Margin="0,14,0,0"><TextBlock Text="供电状态" FontSize="14" Foreground="{DynamicResource Sub}" Width="91"/><TextBlock Name="Power" Text="—" TextWrapping="Wrap" TextAlignment="Right" FontSize="14"/></DockPanel><DockPanel Margin="0,14,0,0"><TextBlock Text="处理器" FontSize="14" Foreground="{DynamicResource Sub}" Width="91"/><TextBlock Name="LoadCPU" Text="—" TextWrapping="Wrap" TextAlignment="Right" FontSize="14"/></DockPanel><DockPanel Margin="0,14,0,0"><TextBlock Text="物理内存" FontSize="14" Foreground="{DynamicResource Sub}" Width="91"/><TextBlock Name="LoadRAM" Text="—" TextWrapping="Wrap" TextAlignment="Right" FontSize="14"/></DockPanel>
+       <Border Style="{StaticResource Divider}"/>
+       <DockPanel><TextBlock Text="最近 60 秒" DockPanel.Dock="Right" Style="{StaticResource Note}"/><TextBlock Text="处理器占用" FontSize="14"/></DockPanel>
+       <Grid Margin="0,13,0,0" Height="94" Background="{DynamicResource Tile}" ClipToBounds="True">
+        <Border Height="1" Background="{DynamicResource Hair}"/>
+        <Canvas Name="Chart" ClipToBounds="True"><Polyline Name="Trend" StrokeThickness="1.8" StrokeLineJoin="Round" Stroke="{DynamicResource Ink}"/></Canvas>
+        <TextBlock Name="Sampling" Style="{StaticResource Note}" Text="正在采样…" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+       </Grid>
+      </StackPanel>
+     </Border>
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <TextBlock Text="本地存储" Style="{StaticResource Heading}"/>
+      <TextBlock Name="Volumes" Text="正在读取…" TextWrapping="Wrap" LineHeight="25" Margin="0,8,0,0" FontSize="14"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <TextBlock Text="本次运行记录" Style="{StaticResource Heading}"/>
+      <TextBlock Name="Events" Style="{StaticResource Note}" Text="暂无事件" Margin="0,8,0,0" LineHeight="22"/>
+     </StackPanel></Border>
+    </StackPanel>
+    <StackPanel Name="GeneralPanel" Visibility="Collapsed">
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <CheckBox Name="Login" Content="登录 Windows 时在托盘启动"/>
+      <Border Style="{StaticResource Divider}"/>
+      <DockPanel><TextBlock Name="ThemeName" DockPanel.Dock="Right" FontSize="14"/><TextBlock Text="外观"/></DockPanel>
+      <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0" Text="右上角可切换跟随系统、浅色和深色。外观选择立即保存。"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <TextBlock Text="本机通知" Style="{StaticResource Heading}"/>
+      <CheckBox Name="WarnLoad" Content="资源紧张时提醒" Margin="0,16,0,0"/>
+      <TextBlock Style="{StaticResource Note}" Margin="0,5,0,0" Text="内存连续 1 分钟达到 90%，或系统盘剩余空间低于 10% 时提醒。"/>
+      <Border Style="{StaticResource Divider}"/>
+      <CheckBox Name="WarnLink" Content="网络或外接电源变化时提醒"/>
+      <TextBlock Style="{StaticResource Note}" Margin="0,5,0,0" Text="记录网络连接变化和供电切换。通知不会调整电源或结束进程。"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Box}"><DockPanel><TextBlock Text="7.0.0" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center"/><TextBlock Text="servertry" FontWeight="SemiBold"/></DockPanel></Border>
+    </StackPanel>
+    <StackPanel Name="TasksPanel" Visibility="Collapsed">
+     <Border Style="{StaticResource Box}">
+      <StackPanel>
+       <DockPanel><Button Name="AddTask" Content="添加程序" Style="{StaticResource Command}" DockPanel.Dock="Right"/><TextBlock Text="受管程序" Style="{StaticResource Heading}"/></DockPanel>
+       <TextBlock Style="{StaticResource Note}" Margin="0,8,0,4" Text="选择本地应用并保存。默认只监测运行状态，最多添加 8 个程序。"/>
+       <StackPanel Name="TaskRows"/>
+       <Border Name="TaskEmpty" Background="{DynamicResource Tile}" CornerRadius="8" Margin="0,14,0,0" Padding="14,34"><StackPanel>
+        <TextBlock Style="{StaticResource Symbol}" Text="&#xE9D5;" HorizontalAlignment="Center" FontSize="26"/>
+        <TextBlock Text="尚未添加程序" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+       </StackPanel></Border>
+      </StackPanel>
+     </Border>
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <TextBlock Text="异常退出后重新启动" Style="{StaticResource Heading}"/>
+      <TextBlock Style="{StaticResource Note}" LineHeight="22" Margin="0,8,0,0" Text="逐项开启并保存后，仅在观察到单个进程以非零退出码结束时，等待 15 秒再尝试无参数启动。每个程序 15 分钟最多尝试 3 次。"/>
+      <TextBlock Style="{StaticResource Note}" LineHeight="22" Margin="0,7,0,0" Text="正常退出不重启。强制结束也可能产生非零退出码。需要命令行参数、多实例或管理员权限的程序请只用监测。"/>
+     </StackPanel></Border>
+    </StackPanel>
     <StackPanel Name="RemotePanel" Visibility="Collapsed">
+     <Border Style="{StaticResource Box}"><StackPanel>
+      <DockPanel><Button Name="CopyIP" DockPanel.Dock="Right" Content="复制 IP" IsEnabled="False"/><TextBlock Text="网络连接" Style="{StaticResource Heading}"/></DockPanel>
+      <DockPanel Margin="0,14,0,0"><TextBlock Text="网络适配器" FontSize="14" Foreground="{DynamicResource Sub}" Width="91"/><TextBlock Name="NetName" Text="—" TextWrapping="Wrap" TextAlignment="Right" FontSize="14"/></DockPanel><DockPanel Margin="0,14,0,0"><TextBlock Text="本机 IPv4" FontSize="14" Foreground="{DynamicResource Sub}" Width="91"/><TextBlock Name="Ip" Text="—" TextWrapping="Wrap" TextAlignment="Right" FontSize="14"/></DockPanel><DockPanel Margin="0,14,0,0"><TextBlock Text="实时速率" FontSize="14" Foreground="{DynamicResource Sub}" Width="91"/><TextBlock Name="Speed" Text="—" TextWrapping="Wrap" TextAlignment="Right" FontSize="14"/></DockPanel><DockPanel Margin="0,14,0,0"><TextBlock Text="远程避让" FontSize="14" Foreground="{DynamicResource Sub}" Width="91"/><TextBlock Name="AvoidState" Text="—" TextWrapping="Wrap" TextAlignment="Right" FontSize="14"/></DockPanel>
+      <TextBlock Style="{StaticResource Note}" Margin="0,12,0,0" Text="显示本机网卡状态，不向外部服务器发送探测请求。"/>
+     </StackPanel></Border>
     <Border Style="{StaticResource Box}">
      <StackPanel>
       <CheckBox Name="BlockRdp" Content="Windows 远程桌面会话中暂停自动化"/>
@@ -330,7 +461,7 @@
     <Border Style="{StaticResource Box}">
      <StackPanel>
       <TextBlock Text="以下进程运行时暂停自动化" Margin="0,0,0,9"/>
-      <Border CornerRadius="6" Background="#EDF0F5" Padding="9,3"><TextBox Name="Apps" MaxLength="320" FontWeight="Normal" TextAlignment="Left" FontSize="14" Height="29" AutomationProperties.Name="避让进程"/></Border>
+      <Border CornerRadius="6" Background="{DynamicResource Tile}" Padding="9,3"><TextBox Name="Apps" MaxLength="320" FontWeight="Normal" TextAlignment="Left" FontSize="14" Height="29" AutomationProperties.Name="避让进程"/></Border>
       <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0" Text="例如 RustDesk, AnyDesk。用逗号分隔，留空则不检查。进程常驻也会暂停自动黑屏、接管和定时调光。"/>
      </StackPanel>
     </Border>
@@ -338,13 +469,13 @@
      <StackPanel>
       <Grid>
        <TextBlock Text="UU 远程" VerticalAlignment="Center"/>
-       <Border Name="RemoteBadge" CornerRadius="6" Background="#EDF2F5" HorizontalAlignment="Right" Padding="8,4">
-        <TextBlock Name="Detection" FontSize="12" Foreground="#104B5D"/>
+       <Border Name="RemoteBadge" CornerRadius="6" Background="{DynamicResource Tile}" HorizontalAlignment="Right" Padding="8,4">
+        <TextBlock Name="Detection" FontSize="12" Foreground="{DynamicResource Ink}"/>
        </Border>
       </Grid>
       <CheckBox Name="WatchBlack" Margin="0,13,0,0" Content="观看模式下自动黑屏"/>
       <CheckBox Name="ControlBlack" Margin="0,11,0,0" Content="远程操控时自动黑屏"/>
-      <Border Height="1" Background="#DFE2E8" Margin="0,13,0,10"/>
+      <Border Height="1" Background="{DynamicResource Hair}" Margin="0,13,0,10"/>
       <Grid>
        <TextBlock Name="RuleLabel" Text="本次使用的规则" VerticalAlignment="Center" FontSize="13"/>
        <StackPanel Name="Rules" HorizontalAlignment="Right" Orientation="Horizontal">
@@ -376,11 +507,11 @@
      </StackPanel></Border>
      <Border Style="{StaticResource Box}"><StackPanel>
       <DockPanel>
-       <Border DockPanel.Dock="Right" Background="#FCFCFD" BorderBrush="#D5D8DD" BorderThickness="1" CornerRadius="4" Height="34" Width="112"><TextBox Name="DayTime" MaxLength="5" FontSize="15" AutomationProperties.Name="白天开始时间"/></Border>
+       <Border DockPanel.Dock="Right" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Height="34" Width="112"><TextBox Name="DayTime" MaxLength="5" FontSize="15" AutomationProperties.Name="白天开始时间"/></Border>
        <TextBlock Text="白天开始时间" VerticalAlignment="Center"/>
       </DockPanel>
       <DockPanel Margin="0,14,0,0">
-       <Border DockPanel.Dock="Right" Background="#FCFCFD" BorderBrush="#D5D8DD" BorderThickness="1" CornerRadius="4" Height="34" Width="112">
+       <Border DockPanel.Dock="Right" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Height="34" Width="112">
         <DockPanel><TextBlock Text="%" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,10,0"/><TextBox Name="DayLevel" MaxLength="3" FontSize="15" AutomationProperties.Name="白天亮度"/></DockPanel>
        </Border>
        <TextBlock Text="白天亮度" VerticalAlignment="Center"/>
@@ -388,11 +519,11 @@
      </StackPanel></Border>
      <Border Style="{StaticResource Box}"><StackPanel>
       <DockPanel>
-       <Border DockPanel.Dock="Right" Background="#FCFCFD" BorderBrush="#D5D8DD" BorderThickness="1" CornerRadius="4" Height="34" Width="112"><TextBox Name="NightTime" MaxLength="5" FontSize="15" AutomationProperties.Name="夜间开始时间"/></Border>
+       <Border DockPanel.Dock="Right" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Height="34" Width="112"><TextBox Name="NightTime" MaxLength="5" FontSize="15" AutomationProperties.Name="夜间开始时间"/></Border>
        <TextBlock Text="夜间开始时间" VerticalAlignment="Center"/>
       </DockPanel>
       <DockPanel Margin="0,14,0,0">
-       <Border DockPanel.Dock="Right" Background="#FCFCFD" BorderBrush="#D5D8DD" BorderThickness="1" CornerRadius="4" Height="34" Width="112">
+       <Border DockPanel.Dock="Right" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Height="34" Width="112">
         <DockPanel><TextBlock Text="%" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,10,0"/><TextBox Name="NightLevel" MaxLength="3" FontSize="15" AutomationProperties.Name="夜间亮度"/></DockPanel>
        </Border>
        <TextBlock Text="夜间亮度" VerticalAlignment="Center"/>
@@ -409,7 +540,7 @@
       <TextBlock Style="{StaticResource Note}" Text="按 Esc 或双击鼠标左键。" Margin="0,4,0,0"/>
      </StackPanel></Border>
      <Border Style="{StaticResource Box}"><StackPanel>
-      <TextBlock Text="退出主机模式"/>
+      <TextBlock Text="退出服务器模式"/>
       <TextBlock Style="{StaticResource Note}" Text="按 Ctrl + Alt + Shift + F10 恢复显示。部分远程软件可能会拦截此组合键。" Margin="0,4,0,0"/>
      </StackPanel></Border>
     </StackPanel>
@@ -420,8 +551,8 @@
      <DockPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
        <Button Name="Cancel" Content="取消" Width="90" IsCancel="True"/>
-       <Button Name="ExitRoute" Visibility="Collapsed" Content="退出接管" Width="108" Margin="8,0,0,0" Background="#104B5D" BorderBrush="#104B5D" Foreground="White"/>
-       <Button Name="Save" Content="保存设置" Width="108" Margin="8,0,0,0" Background="#104B5D" BorderBrush="#104B5D" Foreground="White"/>
+       <Button Name="ExitRoute" Visibility="Collapsed" Content="退出接管" Width="108" Margin="8,0,0,0" Background="{DynamicResource Ink}" BorderBrush="{DynamicResource Ink}" Foreground="{DynamicResource Inverse}"/>
+       <Button Name="Save" Content="保存设置" Width="108" Margin="8,0,0,0" Background="{DynamicResource Ink}" BorderBrush="{DynamicResource Ink}" Foreground="{DynamicResource Inverse}"/>
       </StackPanel>
       <TextBlock Name="Hint" Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource Note}"/>
      </DockPanel>

@@ -13,7 +13,7 @@ internal sealed partial class OptionsForm {
     void Show(string name,bool visible){
         Find<FrameworkElement>(name).Visibility=visible?Visibility.Visible:Visibility.Collapsed;
     }
-    static readonly string[] panels={"HomePanel","LightPanel","SchedulePanel","PhysicalPanel","RoutePanel","RemotePanel","KeysPanel"};
+    static readonly string[] panels={"HomePanel","HealthPanel","TasksPanel","RoutePanel","LightPanel","SchedulePanel","PhysicalPanel","RemotePanel","KeysPanel","GeneralPanel"};
     internal void SelectPage(string tab){
         if(testing || tryingRoute)return;
         if(!openingLive){
@@ -26,6 +26,7 @@ internal sealed partial class OptionsForm {
             Show(panels[i],name==tab);
         }
         Show("ConfigPanel",tab!="Home");
+        Show("Footer",(tab!="Home" && tab!="HealthTab") || unsaved);
         Show("RouteLabel",tab=="Inspect");
         if(tab=="PhysicalTab")RouteLabel();
         Txt("PageTitle").Text=Btn(tab).Content.ToString();
@@ -35,6 +36,8 @@ internal sealed partial class OptionsForm {
         if(tab=="Home" && LightsPanel!=null)LightsPanel.Refresh();
         if(PageChanged!=null && !openingLive)PageChanged();
     }
+    bool unsaved;
+    void MarkEdited(){unsaved=true;Show("Footer",true);}
     void InitDashboard(){
         var p=LightOptions.Load();
         Box("BlockRdp").IsChecked=p.BlockRdp; Input("Apps").Text=p.Apps;
@@ -45,7 +48,8 @@ internal sealed partial class OptionsForm {
         Box("Sync").IsChecked=Box("Link").IsChecked=p.Link;
         Box("Sync").Click+=delegate{Box("Link").IsChecked=Box("Sync").IsChecked;};
         Box("Link").Click+=delegate{Box("Sync").IsChecked=Box("Link").IsChecked;};
-        foreach(string id in new[]{"Home","LightTab","ScheduleTab","KeysTab","RemoteTab"}){
+        foreach(string id in SettingsLayout.Pages){
+            if(id=="Inspect" || id=="PhysicalTab")continue;
             string target=id;
             Btn(id).Click+=delegate{SelectPage(target);};
         }
@@ -61,6 +65,10 @@ internal sealed partial class OptionsForm {
             Find<UniformGrid>("Scenes").Children.Add(btn);
         }
         SelectPage("Home");
+        View.AddHandler(CheckBox.ClickEvent,new RoutedEventHandler(delegate(object sender,RoutedEventArgs e){
+            if(e.OriginalSource is CheckBox)MarkEdited();
+        }));
+        View.AddHandler(TextBox.TextChangedEvent,new TextChangedEventHandler(delegate{MarkEdited();}));
     }
     LightOptions ReadLights(){
         var p=new LightOptions{Apps=Input("Apps").Text.Trim(),BlockRdp=Box("BlockRdp").IsChecked==true,
@@ -83,9 +91,11 @@ internal sealed partial class OptionsForm {
     }
     void LampControl(StackPanel rows,Lamp lamp,bool contrast){
         var cap=new DockPanel{Margin=new Thickness(0,12,0,1)};
-        var percent=new TextBlock{FontSize=15,FontFamily=new FontFamily("Segoe UI"),FontWeight=FontWeights.SemiBold,Foreground=blue};
+        var percent=new TextBlock{FontSize=15,FontFamily=new FontFamily("Segoe UI"),FontWeight=FontWeights.SemiBold};
+        percent.SetResourceReference(TextBlock.ForegroundProperty,"Ink");
         DockPanel.SetDock(percent,Dock.Right);cap.Children.Add(percent);
-        var driver=new TextBlock{Text=contrast?"":lamp.Driver,Foreground=muted,FontSize=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(9,0,12,0)};
+        var driver=new TextBlock{Text=contrast?"":lamp.Driver,FontSize=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(9,0,12,0)};
+        driver.SetResourceReference(TextBlock.ForegroundProperty,"Sub");
         DockPanel.SetDock(driver,Dock.Right);cap.Children.Add(driver);
         string label=contrast?"对比度":lamp.BuiltIn?"亮度":lamp.Name+"亮度";
         cap.Children.Add(new TextBlock{Text=label,TextTrimming=TextTrimming.CharacterEllipsis,ToolTip=label});
@@ -129,12 +139,12 @@ internal sealed partial class OptionsForm {
         scenes.IsEnabled=lamps.Count>0;Show("Scenes",lamps.Count>0);
         foreach(Button btn in scenes.Children){
             bool match=lamps.Count!=0 && lamps.TrueForAll(l=>l.Value+"%"==(string)btn.Content);
-            btn.Background=match?Tint("#E1EEF2"):soft;
-            btn.Foreground=match?blue:muted;
-            btn.BorderBrush=match?blue:Tint("#D5D8DD");
+            btn.SetResourceReference(Control.BackgroundProperty,match?"Tile":"Surface");
+            btn.SetResourceReference(Control.ForegroundProperty,match?"Ink":"Sub");
+            btn.SetResourceReference(Control.BorderBrushProperty,match?"Ink":"Edge");
         }
         string message=error!=""?error:lamps.Count>0?"":virtualOnly?"虚拟屏没有背光。恢复实体屏输出后可调节亮度。":
-            "未找到可调屏幕。可在调光设置中启用外接屏控制。";
+            "未找到可调屏幕。可在显示器设置中启用外接屏控制。";
         Txt("LightMessage").Text=message;Show("LightMessage",message!="");
     }
 }

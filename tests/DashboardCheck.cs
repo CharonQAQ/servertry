@@ -55,9 +55,13 @@ class DashboardCheck {
         var layout=(SettingsLayout)typeof(OptionsForm).GetField("layout",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(f);
         var root=(Grid)f.View.Content;
         f.QuickState(true,60,false,true);f.Display("计时已暂停",false,false,false);
+        var history=new MonitorHistory();
+        history.Add(new Snapshot{Cpu=24,Ram=46,Disk=61,Uptime="3 天 6 小时 28 分"},new OperationPrefs());
+        f.Present(history,new Dictionary<string,string>(),"未触发");
         bool black=false,pause=false;f.OnBlack=()=>black=true;f.OnPause=()=>pause=true;
         Click(f,"BlackNow");Click(f,"PauseNow");Check(black&&pause,"home commands");
-        for(int j=0;j<4;j++){
+        for(int sample=0;sample<8;sample++){
+          int j=sample%4; f.SetTheme(sample<4?1:2);
           Click(f,"Home");
           Check(f.AtHome && !f.Inspecting,"home");
           var map=FakeApi.Map(j==2?"VDD":"内屏");
@@ -79,15 +83,27 @@ class DashboardCheck {
               var r=e.TransformToAncestor(root).TransformBounds(new Rect(e.RenderSize));
               Check(r.Width>10 && r.Right<=width+1 && r.Left>=-1,name+" clipped "+r);
             }
+            if(j==0 && w==1828){
+              var buttons=f.Find<System.Windows.Controls.Primitives.UniformGrid>("Scenes");
+              var btn=(Button)buttons.Children[3];
+              var cap=(DockPanel)f.Find<StackPanel>("LampRows").Children[0];
+              var percent=(TextBlock)cap.Children[0];
+              foreach(int mode in new[]{1,2,sample<4?1:2}){
+                f.SetTheme(mode);root.UpdateLayout();
+                Check(btn.Foreground.ToString()==f.View.Resources["Ink"].ToString() &&
+                    percent.Foreground.ToString()==f.View.Resources["Ink"].ToString() &&
+                    ((Button)buttons.Children[0]).Background.ToString()==f.View.Resources["Surface"].ToString(),"instant theme switch");
+              }
+            }
             if(w==1828){
               var img=new RenderTargetBitmap((int)width,(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
               img.Render(root);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(img));
-              using(var s=File.Create("bin/home-"+j+".png"))png.Save(s);
+              using(var s=File.Create("bin/home-"+sample+".png"))png.Save(s);
             }
           }
         }
         Check(written==-1,"refresh must not write");
-        Console.WriteLine("PASS 16 dashboard layouts, virtual-only state, clock, presets and parsing");
+        Console.WriteLine("PASS 32 dashboard layouts, virtual-only state, clock, presets and parsing");
         if(args.Contains("--probe")){
             var actual=new DisplayApi().Query(false);
             foreach(bool native in new[]{false,true}){

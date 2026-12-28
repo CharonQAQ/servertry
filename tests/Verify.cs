@@ -19,11 +19,11 @@ class Verify {
             foreach(var method in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly)){
                 var dll = (DllImportAttribute)Attribute.GetCustomAttribute(method,typeof(DllImportAttribute));
                 if (dll==null) continue;
-                Assert(dll.Value=="dxva2.dll" && Array.IndexOf(new[]{"GetNumberOfPhysicalMonitorsFromHMONITOR","GetPhysicalMonitorsFromHMONITOR","DestroyPhysicalMonitors","GetMonitorBrightness","SetMonitorBrightness","GetMonitorContrast","SetMonitorContrast"},dll.EntryPoint)>=0 || dll.Value=="user32.dll" && (dll.EntryPoint=="MonitorFromPoint" || dll.EntryPoint=="GetWindowRect" || dll.EntryPoint=="SetWindowPos" || dll.EntryPoint=="GetDisplayConfigBufferSizes" || dll.EntryPoint=="QueryDisplayConfig" || dll.EntryPoint=="DisplayConfigGetDeviceInfo" || dll.EntryPoint=="SetDisplayConfig" || dll.EntryPoint=="RegisterHotKey" || dll.EntryPoint=="UnregisterHotKey" || dll.EntryPoint=="SetCursor" || dll.EntryPoint=="GetLastInputInfo" || dll.EntryPoint=="ShowWindow" || dll.EntryPoint=="FindWindowExW" || dll.EntryPoint=="IsWindowVisible" || dll.EntryPoint=="GetWindowThreadProcessId"), "native import: "+dll.EntryPoint);
+                Assert(dll.Value=="kernel32.dll" && Array.IndexOf(new[]{"GetSystemTimes","GetTickCount64","GlobalMemoryStatusEx"},dll.EntryPoint)>=0 || dll.Value=="dxva2.dll" && Array.IndexOf(new[]{"GetNumberOfPhysicalMonitorsFromHMONITOR","GetPhysicalMonitorsFromHMONITOR","DestroyPhysicalMonitors","GetMonitorBrightness","SetMonitorBrightness","GetMonitorContrast","SetMonitorContrast"},dll.EntryPoint)>=0 || dll.Value=="user32.dll" && (dll.EntryPoint=="MonitorFromPoint" || dll.EntryPoint=="GetWindowRect" || dll.EntryPoint=="SetWindowPos" || dll.EntryPoint=="GetDisplayConfigBufferSizes" || dll.EntryPoint=="QueryDisplayConfig" || dll.EntryPoint=="DisplayConfigGetDeviceInfo" || dll.EntryPoint=="SetDisplayConfig" || dll.EntryPoint=="RegisterHotKey" || dll.EntryPoint=="UnregisterHotKey" || dll.EntryPoint=="SetCursor" || dll.EntryPoint=="GetLastInputInfo" || dll.EntryPoint=="ShowWindow" || dll.EntryPoint=="FindWindowExW" || dll.EntryPoint=="IsWindowVisible" || dll.EntryPoint=="GetWindowThreadProcessId"), "native import: "+dll.EntryPoint);
                 ++imports;
             }
         }
-        Assert(imports==22,"no other native APIs");
+        Assert(imports==25,"no other native APIs");
         var flags=BindingFlags.NonPublic | BindingFlags.Instance;
         using(var f=(Form)Activator.CreateInstance(form,true)){
             Assert(f.Text.StartsWith("servertry"),"title");

@@ -26,7 +26,7 @@ internal sealed class SettingsLayout
     readonly ScaleTransform fit=new ScaleTransform();
     HwndSource source;
     bool queued,closed;
-    internal static readonly string[] Pages={"Home","LightTab","ScheduleTab","PhysicalTab","Inspect","RemoteTab","KeysTab"};
+    internal static readonly string[] Pages={"Home","HealthTab","TasksTab","Inspect","LightTab","ScheduleTab","PhysicalTab","RemoteTab","KeysTab","GeneralTab"};
     bool initialized;
     double lastWidth,lastHeight;
     [StructLayout(LayoutKind.Sequential)]
@@ -36,7 +36,7 @@ internal sealed class SettingsLayout
     internal SettingsLayout(Window window){
         view=window;
         WindowChrome.SetWindowChrome(view,new WindowChrome{
-            CaptionHeight=38,ResizeBorderThickness=new Thickness(6),GlassFrameThickness=new Thickness(1),
+            CaptionHeight=50,ResizeBorderThickness=new Thickness(6),GlassFrameThickness=new Thickness(1),
             CornerRadius=new CornerRadius(8),UseAeroCaptionButtons=false
         });
         WindowChrome.SetIsHitTestVisibleInChrome(Item<StackPanel>("TitleActions"),true);
@@ -129,8 +129,8 @@ internal sealed class SettingsLayout
         if(!initialized || lastWidth!=limitW || lastHeight!=limitH){
             view.MinWidth=Math.Min(500,limitW);view.MinHeight=Math.Min(360,limitH);
             if(!initialized || !view.IsVisible || view.WindowState==WindowState.Normal){
-                view.Width=Math.Min(limitW,initialized && view.IsVisible?view.Width:1024);
-                view.Height=Math.Min(limitH,initialized && view.IsVisible?view.Height:720);
+                view.Width=Math.Min(limitW,initialized && view.IsVisible?view.Width:1080);
+                view.Height=Math.Min(limitH,initialized && view.IsVisible?view.Height:764);
             }
             lastWidth=limitW;lastHeight=limitH;initialized=true;
         }
@@ -141,18 +141,23 @@ internal sealed class SettingsLayout
         fit.ScaleX=fit.ScaleY=scale;
         double available=cap/scale;
         bool top=available<550,icons=available<775;
-        double rail=top?0:icons?64:Math.Min(312,Math.Floor(available*.305));
+        double rail=top?0:icons?64:Math.Min(228,Math.Floor(available*.222));
         var body=Item<Grid>("Body");
         body.ColumnDefinitions[0].Width=new GridLength(rail);
         var side=Item<Grid>("Sidebar");
         Grid.SetRow(side,top?0:1);Grid.SetColumnSpan(side,top?2:1);
-        side.Margin=top?new Thickness(9,0,9,8):icons?new Thickness(8,3,6,10):new Thickness(16,3,12,16);
+        side.Margin=top?new Thickness(9,0,9,8):icons?new Thickness(8,3,6,10):new Thickness(13,20,14,23);
         var nav=Item<UniformGrid>("NavItems");
-        nav.Rows=top?1:7;nav.Columns=top?7:1;
+        nav.Rows=top?2:Pages.Length;nav.Columns=top?5:1;
+        Item<Border>("Rail").Visibility=top?Visibility.Collapsed:Visibility.Visible;
+        Item<StackPanel>("RailBottom").Visibility=icons || height<694?Visibility.Collapsed:Visibility.Visible;
+        Item<TextBlock>("Version").Visibility=top?Visibility.Collapsed:Visibility.Visible;
+        foreach(var page in Pages)Item<Button>(page).Height=top?30:42;
         foreach(var page in Pages)Item<Button>(page).Padding=icons?new Thickness(0):new Thickness(12,0,12,0);
         bool narrow=available-rail<505;
-        Item<Grid>("ContentArea").Margin=top?new Thickness(10,0,0,0):new Thickness(10,0,4,0);
-        Item<TextBlock>("PageTitle").FontSize=top?22:28;
+        Item<Grid>("ContentArea").Margin=top?new Thickness(10,0,0,0):new Thickness(narrow?12:28,21,4,0);
+        Item<TextBlock>("PageTitle").FontSize=top?21:26;
+        Item<Grid>("Headline").Margin=new Thickness(0,0,narrow?8:24,top?9:15);
         Item<StackPanel>("Cards").Margin=new Thickness(0,0,narrow?8:24,14);
         Item<Border>("Footer").Margin=new Thickness(0,0,narrow?8:24,0);
         Item<TextBlock>("Hint").Visibility=narrow?Visibility.Collapsed:Visibility.Visible;
@@ -192,8 +197,6 @@ internal sealed partial class OptionsForm
     bool testing;
     string result="";
     readonly Dictionary<int,Button> presets = new Dictionary<int,Button>();
-    static Brush Tint(string hex){var b=(SolidColorBrush)new BrushConverter().ConvertFromString(hex);b.Freeze();return b;}
-    static readonly Brush blue=Tint("#104B5D"), muted=Tint("#51545A"), soft=Tint("#FCFCFD");
     internal T Find<T>(string name) where T:FrameworkElement {return (T)View.FindName(name);}
     Button Btn(string name){return Find<Button>(name);}
     TextBox Input(string name){return Find<TextBox>(name);}
@@ -203,6 +206,7 @@ internal sealed partial class OptionsForm
     {
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Settings.xaml"))
             View=(Window)XamlReader.Load(stream);
+        InitAppearance();
         layout=new SettingsLayout(View);
         layout.Arrange(SystemParameters.WorkArea.Width,SystemParameters.WorkArea.Height);
         View.Icon=Imaging.CreateBitmapSourceFromHIcon(icon.Handle,Int32Rect.Empty,System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
@@ -248,6 +252,7 @@ internal sealed partial class OptionsForm
                 Preferences.Save(Seconds,Box("Login").IsChecked==true,WatchBlack,ControlBlack,
                     Box("ServerAuto").IsChecked==true && RoutePolicy.Approved()!="" ? minutes : -minutes);
                 light.Save();
+                SaveOperations();
                 Saved=true;
                 View.Close();
             }catch(Exception ex){MessageBox.Show(View,ex.Message,"保存失败");}
@@ -293,12 +298,13 @@ internal sealed partial class OptionsForm
         };
         Btn("DisableRoute").Click+=delegate{
             if(MessageBox.Show(View,"将立即停用自动接管并清除验证，重新启用需再次试切。继续吗？",
-                "停用主机模式",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)ChangeRoute("");
+                "停用服务器模式",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)ChangeRoute("");
         };
         Btn("StartRoute").Click+=delegate{BeginRoute(false);};
         Btn("Reconnect").Click+=delegate{BeginRoute(true,true);};
         Btn("Legacy").Click+=delegate{BeginRoute(true);};
         Btn("ExitRoute").Click+=delegate{if(OnExitRoute!=null)OnExitRoute();};
+        InitOperations();
         InitDashboard();
         Validate();
     }
@@ -311,7 +317,7 @@ internal sealed partial class OptionsForm
             var plan=DisplayPlan.Inspect(new DisplayApi());
             if(!plan.Ready || plan.Key!=inspectedKey || plan.Key!=RoutePolicy.Approved()){ScanRoute(null);return;}
             string prompt="请先断开远程并关闭远程软件的防窥、关屏功能。UU 请选「不关闭」。先在本机开始，等内屏熄灭后再连接。\n\n"+
-                (direct?"在远端点击绿色按钮，然后断开。点击后 15 秒恢复，最长 90 秒。只有独立虚拟屏单独输出时才显示按钮。":
+                (direct?"在远端点击确认按钮，然后断开。点击后 15 秒恢复，最长 90 秒。只有独立虚拟屏单独输出时才显示按钮。":
                  reconnect?"检测到 UU 显示信号消失 15 秒后尝试恢复。关闭防窥时可能检测不到，最长 10 分钟。":
                  "正式接管不限时。键鼠输入和关闭设置不会退出。请确认已保存工作，远程操作期间实体屏仍有可能亮起。")+
                 "\n\n按 Ctrl + Alt + Shift + F10 可退出。若 UU 占用显示，将等它释放。系统卡死时无法保证恢复。现在开始吗？";
@@ -322,7 +328,7 @@ internal sealed partial class OptionsForm
                 ScanRoute("显示配置已改变，本次测试未启动。请重新检查。");return;
             }
             RouteBusy(true);
-            Txt("RouteState").Text="正在启动主机模式";
+            Txt("RouteState").Text="正在启动服务器模式";
             Find<ScrollViewer>("PageScroll").ScrollToTop();
             try{OnRoute(fresh,false,reconnect,direct);}catch(Exception e){TrialEnded(null,e.Message);}
 
@@ -342,7 +348,7 @@ internal sealed partial class OptionsForm
             testedKey=null;
             Box("ServerAuto").IsChecked=false;
             if(OnRearm!=null)OnRearm();
-            ScanRoute(key==""?"已停用主机模式。":"验证已保存。现在可以手动接管，自动接管需另行开启。");
+            ScanRoute(key==""?"已停用服务器模式。":"验证已保存。现在可以手动接管，自动接管需另行开启。");
         }catch(Exception e){MessageBox.Show(View,e.Message,"保存失败");}
     }
     internal void RouteLabel(){
@@ -356,8 +362,9 @@ internal sealed partial class OptionsForm
     }
     internal void ScanRoute(string message){
         RouteLabel();
-        Find<Border>("StatusCard").Background=Tint("#EFF2F7");
-        Txt("RouteState").Foreground=Tint("#1C2634");
+        Find<Border>("StatusCard").SetResourceReference(Border.BackgroundProperty,"Tile");
+        Txt("RouteState").SetResourceReference(TextBlock.ForegroundProperty,"Ink");
+        Txt("Routes").SetResourceReference(TextBlock.ForegroundProperty,"Sub");
         var plan=DisplayPlan.Inspect(new DisplayApi());
         inspectedKey=plan.Key;
         if(!plan.Ready || testedKey!=plan.Key)testedKey=null;
@@ -391,11 +398,12 @@ internal sealed partial class OptionsForm
         Txt("RouteLabel").Text=(session.Direct?"直连测试":session.Reconnect?"回连检查":"正式接管 · 不限时")+"   ·   "+session.ElapsedText;
         Txt("RouteState").Text=session.Cancelled?"正在退出，核对原布局":state.Title;
         Txt("Routes").Text=state.Detail;
+        Txt("Routes").SetResourceReference(TextBlock.ForegroundProperty,state.Warning?"Inverse":"Sub");
         var card=Find<Border>("StatusCard");
-        card.Background=state.Warning?warm:state.Kind=="solo"?good:soft;
-        Txt("RouteState").Foreground=state.Warning?warning:state.Kind=="solo"?green:muted;
+        card.SetResourceReference(Border.BackgroundProperty,state.Warning?"Ink":"Tile");
+        Txt("RouteState").SetResourceReference(TextBlock.ForegroundProperty,state.Warning?"Inverse":"Ink");
         Txt("Reason").Text=state.Warning?state.Advice:session.Direct?
-            (session.Confirmed?"已收到点击。请断开远程，等待恢复。":"请从远端点击绿色按钮。"):
+            (session.Confirmed?"已收到点击。请断开远程，等待恢复。":"请从远端点击确认按钮。"):
             "关闭此窗口不会退出。可用下方按钮、快捷键或托盘恢复显示。";
         Btn("ExitRoute").IsEnabled=!session.Cancelled;
         Btn("ExitRoute").Visibility=Visibility.Visible;
@@ -405,9 +413,9 @@ internal sealed partial class OptionsForm
         else if(session.Reconnect)CheckResult(session.DisconnectSeconds>0?"信号已消失，"+session.DisconnectSeconds+" 秒后结束测试":
             remote || session.UuOwns?"已检测到 UU 显示信号。":"尚未检测到 UU 显示信号。");
     }
-    static readonly Brush warm=Tint("#FFF3E0"),good=Tint("#E4F7F1"),warning=Tint("#91440E"),green=Tint("#12654F");
     void RouteBusy(bool busy){
         tryingRoute=busy;
+        Show("ServerHealth",busy);
         Find<UniformGrid>("NavItems").IsEnabled=!busy;
         Find<FrameworkElement>("RoutePanel").IsEnabled=!busy;
         foreach(string id in new[]{"Home","LightTab","Inspect","PhysicalTab","Scan","Trial","Test","Save","DisableRoute","EnableRoute","StartRoute","Reconnect","Legacy"})
@@ -440,8 +448,7 @@ internal sealed partial class OptionsForm
         int total=ReadTime();
         foreach(var p in presets){
             bool on=p.Key*60==total;
-            p.Value.Foreground=on?Brushes.White:muted;
-            p.Value.Background=on?blue:soft;
+            MarkSelection(p.Value,on);
         }
         Btn("Save").IsEnabled=total>0&&ReadServer()>0&&!testing&&!tryingRoute;
         Txt("ServerError").Visibility=ReadServer()==0?Visibility.Visible:Visibility.Collapsed;
@@ -450,12 +457,14 @@ internal sealed partial class OptionsForm
         if(!testing)Txt("TestText").Text=result!=""?result:
            "按上方时长等待键鼠空闲，临时忽略 UU。黑屏 5 秒后自动恢复。";
     }
+    void MarkSelection(Button btn,bool on){
+        btn.SetResourceReference(Control.BackgroundProperty,on?"Ink":"Surface");
+        btn.SetResourceReference(Control.ForegroundProperty,on?"Inverse":"Sub");
+    }
     internal void SelectMode(bool watch){
         Watching=watch;
-        Btn("UseWatch").Background=watch?blue:soft;
-        Btn("UseWatch").Foreground=watch?Brushes.White:muted;
-        Btn("UseControl").Background=watch?soft:blue;
-        Btn("UseControl").Foreground=watch?muted:Brushes.White;
+        MarkSelection(Btn("UseWatch"),watch);
+        MarkSelection(Btn("UseControl"),!watch);
     }
     internal void Display(string state, bool detected, bool bypass, bool usingWatch){
         Txt("Status").Text=state;

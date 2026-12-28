@@ -87,14 +87,14 @@ internal sealed class DirectMarker : Form {
         FormBorderStyle=FormBorderStyle.None;
         StartPosition=FormStartPosition.Manual;
         TopMost=true;ShowInTaskbar=false;
-        BackColor=Color.FromArgb(21,36,69);
+        BackColor=Color.FromArgb(24,24,24);
         ForeColor=Color.White;
         Font=new Font("Microsoft YaHei UI",20,FontStyle.Regular,GraphicsUnit.Pixel);
         ClientSize=new Size(648,272);
         var heading=new Label{Text="servertry   /   虚拟屏直连测试",Bounds=new Rectangle(30,20,595,48),Font=new Font(Font.FontFamily,29,FontStyle.Bold,GraphicsUnit.Pixel)};
-        description.Bounds=new Rectangle(30,76,595,40);description.ForeColor=Color.LightBlue;
-        confirm.Bounds=new Rectangle(30,123,588,68);confirm.BackColor=Color.FromArgb(197,240,224);
-        confirm.ForeColor=Color.FromArgb(16,45,57);confirm.FlatStyle=FlatStyle.Flat;confirm.FlatAppearance.BorderSize=0;
+        description.Bounds=new Rectangle(30,76,595,40);description.ForeColor=Color.LightGray;
+        confirm.Bounds=new Rectangle(30,123,588,68);confirm.BackColor=Color.FromArgb(250,250,250);
+        confirm.ForeColor=Color.FromArgb(16,16,16);confirm.FlatStyle=FlatStyle.Flat;confirm.FlatAppearance.BorderSize=0;
         confirm.Text="我在远端看到了这块屏";confirm.TabStop=false;
         confirm.Click+=delegate{if(session.ConfirmDirect(new DisplayApi()))UpdateStatus(session);else description.Text="显示布局正在变化，请稍后再试。";};
         var help=new Label{Text="点击后请断开远程    ·    Ctrl + Alt + Shift + F10 提前结束",Bounds=new Rectangle(30,213,600,46)};

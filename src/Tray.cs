@@ -195,9 +195,11 @@ internal sealed partial class TrayApp : ApplicationContext
         remoteInfo.Enabled = false;
         remote.Update(UuPrivacy.Visible());
         menu.MenuItems.Add("打开面板",delegate{Post(Settings);}).DefaultItem=true;
+        menu.MenuItems.Add("主机健康",delegate{Post(delegate{Settings();if(options!=null)options.SelectPage("HealthTab");});});
+        menu.MenuItems.Add("任务守护",delegate{Post(delegate{Settings();if(options!=null)options.SelectPage("TasksTab");});});
         menu.MenuItems.Add("立即黑屏", delegate { Post(ShowBlack); });
-        menu.MenuItems.Add("主机模式…", delegate { Post(ServerSettings); });
-        exitServer=menu.MenuItems.Add("退出主机模式并恢复显示",delegate{Post(EndServer);});
+        menu.MenuItems.Add("服务器模式…", delegate { Post(ServerSettings); });
+        exitServer=menu.MenuItems.Add("退出服务器模式并恢复显示",delegate{Post(EndServer);});
         dispatch.ExitServer=EndServer;
         menu.MenuItems.Add("-");
         var durations=menu.MenuItems.Add("空闲黑屏时长");
@@ -228,6 +230,7 @@ internal sealed partial class TrayApp : ApplicationContext
         };
         Rearm();
         tray.Visible = true;
+        BeginOperations();
         listener = ThreadPool.RegisterWaitForSingleObject(request, delegate { Post(ShowBlack); }, null, Timeout.Infinite, false);
         settingsListener = ThreadPool.RegisterWaitForSingleObject(configure, delegate { Post(Settings); }, null, Timeout.Infinite, false);
         timer.Tick += delegate { CheckIdle(); };
@@ -305,7 +308,7 @@ internal sealed partial class TrayApp : ApplicationContext
         watchItem.Enabled=controlItem.Enabled=useWatch.Enabled=useControl.Enabled=testDelay==0;
         remoteInfo.Visible = remote.Active || testDelay>0 || ServerAuto;
         remoteInfo.Text=testDelay>0?"单次测试中 · 暂时忽略 UU":
-            ServerAuto?(paused||routeSuspended?"自动接管已暂停":"主机模式 · 空闲 "+Preferences.Duration(Delay)+" 后接管"):
+            ServerAuto?(paused||routeSuspended?"自动接管已暂停":"服务器模式 · 空闲 "+Preferences.Duration(Delay)+" 后接管"):
             "UU "+RuleName+((Bypass||paused||seconds<0)?" · 自动黑屏暂停":" · 按空闲时间黑屏");
         tray.Text = "servertry · " + (testDelay>0?"单次测试中": paused ? "已暂停" :
             ServerAuto?(routeSuspended?"自动接管暂停，请重新检查":"空闲 "+Preferences.Duration(Delay)+" 后接管"):
@@ -334,7 +337,7 @@ internal sealed partial class TrayApp : ApplicationContext
                 "UU 已断开 · "+Math.Min(route.DisconnectSeconds,route.Remaining)+" 秒后恢复":
                 (route.Direct?"直连测试 · 剩余 ":"回连检查 · 剩余 ")+TimeSpan.FromSeconds(route.Remaining).ToString(@"mm\:ss")):
             testDelay>0?"单次测试中 · 临时忽略 UU":
-            route!=null?(route.Trial?"本机试切中":"主机模式运行中"):
+            route!=null?(route.Trial?"本机试切中":"服务器模式运行中"):
             releasedTest!=null?"等待 UU 释放显示":
             guarded?"远程避让中 · 自动化已暂停":
             paused?"计时已暂停":
@@ -366,6 +369,7 @@ internal sealed partial class TrayApp : ApplicationContext
     {
         if (stopping) return;
         CheckTools();
+        PollOperations();
         if (remote.Update(UuPrivacy.Visible()))
         {
             if(!remote.Active){
@@ -413,7 +417,7 @@ internal sealed partial class TrayApp : ApplicationContext
     }
 
     void ServerSettings(){Settings();if(options!=null)options.ShowPage(true);}
-    void PhysicalSettings(){Settings();if(options!=null)options.ShowPage(false);}
+    void PhysicalSettings(){Settings();if(options!=null)options.SelectPage("GeneralTab");}
     void Settings()
     {
         if (stopping) return;
@@ -424,6 +428,8 @@ internal sealed partial class TrayApp : ApplicationContext
             {
                 var panel = new OptionsForm(seconds, Preferences.Login(), watchBlack, controlBlack, watching, moon);
                 options = panel;
+                ShowOperations();
+                Collect();
                 panel.LightsPanel=lights;
                 panel.OnBlack=ShowBlack;
                 panel.OnPause=delegate{if(pause.Enabled)pause.PerformClick();};
@@ -449,6 +455,7 @@ internal sealed partial class TrayApp : ApplicationContext
                         watching=panel.Watching;
                         lights.Configure(LightOptions.Load());
                         ApplyTools();
+                        ReloadOperations();
                         ReloadServer();
                     }
                     if (options == panel) options = null;
@@ -505,7 +512,7 @@ internal sealed partial class TrayApp : ApplicationContext
     void SuspendRoute(string message=null){
         routeSuspended=true;
         Rearm();
-        tray.ShowBalloonTip(5000,"servertry",message??"自动接管已暂停。请检查主机模式并重新保存设置。",ToolTipIcon.Warning);
+        tray.ShowBalloonTip(5000,"servertry",message??"自动接管已暂停。请检查服务器模式并重新保存设置。",ToolTipIcon.Warning);
     }
     void OpenCover(bool testing, bool manual=false)
     {
@@ -611,7 +618,7 @@ internal sealed partial class TrayApp : ApplicationContext
             if(!normal && releasedTest==null)SuspendRoute(done.Reason=="heartbeat-timeout"?
                 "界面失去响应，接管已停止。请核对内屏。":"接管已停止，请检查实体屏和显示布局。");
             if(options!=null && options.Inspecting)
-                options.TrialEnded(null,releasedTest!=null?"等待 UU 释放显示。":normal?"已退出主机模式，自动计时暂停。":"接管已中止，请检查实体屏。");
+                options.TrialEnded(null,releasedTest!=null?"等待 UU 释放显示。":normal?"已退出服务器模式，自动计时暂停。":"接管已中止，请检查实体屏。");
         }
         if(code==RouteWorker.RecoveryNeeded)
             tray.ShowBalloonTip(8000,"servertry","未能验证原布局已恢复，请检查 Windows 显示设置。",ToolTipIcon.Error);
@@ -620,6 +627,7 @@ internal sealed partial class TrayApp : ApplicationContext
     protected override void ExitThreadCore()
     {
         stopping = true;
+        EndOperations();
         lights.Close();dispatch.Bind(false);
         dispatch.Release();
         if(route!=null)route.Stop();
