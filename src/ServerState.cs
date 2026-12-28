@@ -10,9 +10,10 @@ internal sealed class OutputState {
     internal OutputState(string kind,string detail){Kind=kind;Detail=detail;}
     internal static readonly OutputState Pending=new OutputState("pending","正在读取活动显示器…");
     internal static readonly OutputState Unknown=new OutputState("unknown","暂时无法读取显示布局，正在重试。");
-    internal bool Warning {get{return Kind!="solo" && Kind!="pending";}}
+    internal bool Warning {get{return Kind!="solo" && Kind!="mirror" && Kind!="pending";}}
     internal string Title {
         get{switch(Kind){
+            case "mirror":return "内屏与独立虚拟屏同步显示";
             case "solo":return "仅独立虚拟屏输出";
             case "size":return "虚拟屏分辨率已变化";
             case "uu-panel":return "UU 虚拟屏和实体屏同时输出";

@@ -34,7 +34,7 @@ internal sealed partial class OptionsForm {
         Txt("PageTitle").Text=Btn(tab).Content.ToString();
         Find<ScrollViewer>("PageScroll").ScrollToTop();
         if(tab=="Inspect" && !tryingRoute && !openingLive)ScanRoute(null);
-        if(tab=="Home" && LightsPanel!=null)LightsPanel.Refresh();
+        if((tab=="Home" || tab=="LightTab") && LightsPanel!=null)LightsPanel.Refresh();
         if(PageChanged!=null && !openingLive && !tryingRoute)PageChanged();
     }
     void UpdateFooter(){
@@ -46,6 +46,7 @@ internal sealed partial class OptionsForm {
     bool unsaved;
     void MarkEdited(){unsaved=true;Show("Footer",true);}
     void InitDashboard(){
+        InitScreens();
         var p=LightOptions.Load();
         Box("BlockRdp").IsChecked=p.BlockRdp; Input("Apps").Text=p.Apps;
         Box("Native").IsChecked=p.Native;Box("Ddc").IsChecked=p.Ddc;
@@ -104,7 +105,7 @@ internal sealed partial class OptionsForm {
         var driver=new TextBlock{Text=contrast?"":lamp.Driver,FontSize=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(9,0,12,0)};
         driver.SetResourceReference(TextBlock.ForegroundProperty,"Sub");
         DockPanel.SetDock(driver,Dock.Right);cap.Children.Add(driver);
-        string label=contrast?"对比度":lamp.BuiltIn?"亮度":lamp.Name+"亮度";
+        string label=contrast?"对比度":lamp.BuiltIn && rows.Name=="LampRows"?"亮度":lamp.Name+" 亮度";
         cap.Children.Add(new TextBlock{Text=label,TextTrimming=TextTrimming.CharacterEllipsis,ToolTip=label});
         rows.Children.Add(cap);
         var slider=new Slider{Style=(Style)View.FindResource("LightSlider"),Minimum=0,Maximum=100,TickFrequency=1,
@@ -121,25 +122,26 @@ internal sealed partial class OptionsForm {
     }
     internal void UpdateLights(List<Lamp> lamps,DisplayMap map,string error){
         var rows=Find<StackPanel>("LampRows");
-        if(rows.IsMouseCaptureWithin)return;
+        var controls=Find<StackPanel>("DisplaySliders");
+        if(rows.IsMouseCaptureWithin || controls.IsMouseCaptureWithin)return;
         bool virtualOnly=map!=null && !map.Physical;
         Txt("ScreenName").Text=map==null?"未连接":map.PanelOnly?"内置屏幕":map.OnlyVdd?"独立虚拟屏":
             map.Count>1?map.Count+" 块屏幕":virtualOnly?"虚拟显示器":"外接显示器";
         string size="";
         if(map!=null && map.Count>0){
             int i=map.Has("内屏")?Array.IndexOf(map.Kinds,"内屏"):0;
-            size=map.DesktopSize(i);
-            uint den=DisplayMap.Read(map.Paths,72*i+52);
-            if(den!=0){
-                double hz=DisplayMap.Read(map.Paths,72*i+48)/(double)den;
-                if(hz>=1 && hz<1500)size+="   ·   "+Math.Round(hz)+" Hz";
-            }
+            size=ScreenFormat(map,i);
         }
         Txt("ScreenSize").Text=size==""?"暂未获取分辨率":size;
-        rows.Children.Clear();
-        foreach(var lamp in lamps){
-            LampControl(rows,lamp,false);
-            if(lamp.Contrast>=0)LampControl(rows,lamp,true);
+        foreach(var lamp in lamps)if(lamp.BuiltIn)panelReading=lamp.Value;
+        UpdatePanelControls();
+        foreach(var target in new[]{rows,controls}){
+            target.Children.Clear();
+            foreach(var lamp in lamps){
+                if(target==controls && lamp.BuiltIn && panelSession!=null && !panelSession.Reconnect && panelSession.Plan.Original.PanelOnly)continue;
+                LampControl(target,lamp,false);
+                if(lamp.Contrast>=0)LampControl(target,lamp,true);
+            }
         }
         Show("Sync",lamps.Count>1);
         var scenes=Find<UniformGrid>("Scenes");
@@ -152,6 +154,9 @@ internal sealed partial class OptionsForm {
         }
         string message=error!=""?error:lamps.Count>0?"":virtualOnly?"虚拟屏没有背光。恢复实体屏输出后可调节亮度。":
             "未找到可调屏幕。可在显示器设置中启用外接屏控制。";
+        if(map!=null && map.Has("实体屏") && !lamps.Exists(l=>!l.BuiltIn) && error=="")
+            message="外接屏没有亮度读数。请检查显示器菜单中的 DDC/CI，并在下方启用外接屏控制后保存。";
+        RenderScreens(map,message);
         Txt("LightMessage").Text=message;Show("LightMessage",message!="");
     }
 }

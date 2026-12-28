@@ -149,10 +149,16 @@ internal sealed partial class TrayApp : ApplicationContext
             tray.Text="servertry · "+title+"\n按住 1+2+3，再按 Esc 退出";
         }
     }
+    void ApplyPanelPreset(RouteSession session){
+        if(session.NextBrightness<0 || !session.Plan.Original.PanelOnly || session.Trial || session.Reconnect)return;
+        lights.SetPanel(session.Plan.Original.Keys[0],session.NextBrightness);
+        session.NextBrightness=-1;
+    }
     void CheckServerOutput(){
         if(route.Trial || route.Cancelled)return;
         ShowRouteState();
         var output=route.Output;
+        if(output.Kind=="mirror" && !route.SwitchingPanel)ApplyPanelPreset(route);
         if(output.Warning)route.HadConflict=true;
         if(route.Alert.Sample(output))
             tray.ShowBalloonTip(6000,"servertry · "+output.Title,output.Advice,ToolTipIcon.Warning);
@@ -556,6 +562,7 @@ internal sealed partial class TrayApp : ApplicationContext
             int result;
             if(!RouteWorker.FollowRelease(api,done.Plan,out result)){releaseStable=0;return;}
             releasedTest=null;
+            if(result==RouteWorker.Success && done.Reason=="manual")ApplyPanelPreset(done);
             paused=true;Rearm();
             string line=RoutePolicy.RecordCheck((done.Direct?"直连测试 · ":"")+"UU 释放显示 · "+(result==RouteWorker.Success?
                 "原屏幕与分辨率已恢复":"未能确认原分辨率，请核对显示设置"));
@@ -621,6 +628,7 @@ internal sealed partial class TrayApp : ApplicationContext
             }
         }else{
             bool normal=code==RouteWorker.Success || (code==RouteWorker.Interrupted && done.Reason=="manual");
+            if(normal && releasedTest==null && done.Reason=="manual")ApplyPanelPreset(done);
             if(!normal && releasedTest==null)SuspendRoute(done.Reason=="heartbeat-timeout"?
                 "界面失去响应，接管已停止。请核对内屏。":"接管已停止，请检查实体屏和显示布局。");
             if(options!=null && (options.Inspecting || options.RouteActive))

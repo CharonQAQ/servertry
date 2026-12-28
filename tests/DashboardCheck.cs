@@ -33,6 +33,21 @@ class DashboardCheck {
             service.CheckClock(true,p.Day);wait();Check(a==85 && b==85,"linked schedule");
             service.CheckClock(true,p.Night);wait();Check(a==25 && b==25,"night preset");
             service.Close();
+            var target=new LightService(action=>action(),()=>map,(options,current)=>new List<Lamp>{
+                new Lamp{Id="panel",BuiltIn=true,Value=a,Write=(v,c)=>{count++;a=v;}},
+                new Lamp{Id="external",Value=b,Write=(v,c)=>{count++;b=v;}}
+            });
+            target.Changed=(lamps,current,msg)=>{error=msg;signal.Set();};
+            int before=count;
+            target.SetPanel("内屏1",38);wait();
+            Check(count==before+1 && a==38 && b==25,"live panel control avoids other screens");
+            map=FakeApi.Map("VDD");
+            target.SetPanel("内屏1",62);
+            Check(signal.WaitOne(4000) && count==before+1 && error!="","no write when panel is disconnected");
+            map=FakeApi.Map("内屏");map.Keys[0]="other";
+            target.SetPanel("内屏1",62);
+            Check(signal.WaitOne(4000) && count==before+1 && error!="","reject a replaced screen");
+            target.Close();
         }
         Console.WriteLine("PASS simulated paired writes, contrast, manual dimming and scheduled changes");
     }
@@ -51,6 +66,14 @@ class DashboardCheck {
         var parsed=Lights.ParseTwinkle("\x1b[36mMonitorNum:\x1b[0m 0\n\x1b[36mMonitorID:\x1b[0m X&1\nName: ABC\nType: wmi\nBrightness: 89\nMonitorNum: 1\nMonitorID: VDD\nName: VDD by MTT\nBrightness: 50\nType: none\n").ToList();
         Check(parsed.Count==1 && parsed[0].Value==89,"TT filter");
         Check(Lights.Read(p,FakeApi.Map("VDD")).Count==0,"virtual screen ignored");
+        var regions=DesktopRegion.Build(FakeApi.Triple());
+        Check(regions.Count==2 && regions[0].Label=="A / B" && regions[1].Bounds.Left==3200,"clone and extended desktop");
+        var extended=FakeApi.Triple();
+        extended.Names=(string[])extended.Names.Clone();
+        extended.Kinds[2]="实体屏";extended.Names[2]="Studio Display";
+        DisplayMap.Put(extended.Modes,220,unchecked((uint)-1920));DisplayMap.Put(extended.Modes,224,unchecked((uint)-240));
+        DisplayMap.Put(extended.Modes,208,1920);DisplayMap.Put(extended.Modes,212,1080);
+        Check(DesktopRegion.Source(extended,2)==new Rect(-1920,-240,1920,1080),"signed external position");
         var f=new OptionsForm(60,true,true,true,false,System.Drawing.SystemIcons.Application);
         var layout=(SettingsLayout)typeof(OptionsForm).GetField("layout",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(f);
         var root=(Grid)f.View.Content;
@@ -102,6 +125,17 @@ class DashboardCheck {
             }
           }
         }
+        f.SetTheme(1);
+        f.SelectPage("LightTab");
+        f.UpdateLights(new List<Lamp>{lamp,new Lamp{Id="B",Name="Studio Display",Value=37,Driver="DDC/CI"}},extended,"");
+        layout.Arrange(1096,806);
+        var screenSize=new Size(f.View.Width,f.View.Height);
+        root.Measure(screenSize);root.Arrange(new Rect(screenSize));root.UpdateLayout();
+        Check(f.Find<Canvas>("DesktopMap").Children.Count==2 && f.Find<StackPanel>("DisplayList").Children.Count==3,"correct tile and display counts");
+        Check(f.Find<StackPanel>("DisplaySliders").Children.Count==4 && f.Find<Button>("ArrangeScreens").IsEnabled,"sliders and display settings in ordinary mode");
+        var preview=new RenderTargetBitmap((int)screenSize.Width,(int)screenSize.Height,96,96,PixelFormats.Pbgra32);
+        preview.Render(root);var pngMap=new PngBitmapEncoder();pngMap.Frames.Add(BitmapFrame.Create(preview));
+        using(var stream=File.Create("bin/screens.png"))pngMap.Save(stream);
         Check(written==-1,"refresh must not write");
         Console.WriteLine("PASS 32 dashboard layouts, virtual-only state, clock, presets and parsing");
         if(args.Contains("--probe")){

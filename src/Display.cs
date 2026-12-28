@@ -11,6 +11,7 @@ using System.Windows.Forms;
 internal sealed class DisplayMap
 {
     internal byte[] Paths, Modes;
+    internal bool VirtualClone, StandbyVdd;
     internal string[] Keys, Kinds, Names;
     internal int Count {get{return Paths.Length/72;}}
     internal bool Has(string kind){return Array.IndexOf(Kinds,kind)>=0;}
@@ -183,6 +184,7 @@ internal class DisplayApi
         // SDC_USE_SUPPLIED_DISPLAY_CONFIG | (SDC_VALIDATE or SDC_APPLY).
         // Never persist a temporary server route.
         uint flags=0x20u|(apply?0x80u:0x40u)|(flexible?0x400u:0u);
+        if(map.VirtualClone)flags|=0x8000u; // SDC_VIRTUAL_MODE_AWARE for a temporary clone group
         return SetDisplayConfig((uint)map.Count,map.Paths,(uint)map.Modes.Length/64,map.Modes.Length>0?map.Modes:null,flags);
     }
     internal virtual int SavePanel(DisplayMap panel){
@@ -239,6 +241,28 @@ internal sealed class DisplayPlan
         if(!Ready || !Original.PanelOnly || !current.PanelClone)return false;
         int panel=Array.IndexOf(current.Kinds,"内屏"), vdd=1-panel;
         return Original.Keys[0]==current.Keys[panel] && IsTarget(current.Select(vdd));
+    }
+    internal bool IsPanelPair(DisplayMap current){
+        if(!Ready || !Original.PanelOnly || current.Count!=2 || !current.Has("内屏") || !current.Has("VDD"))return false;
+        int i=Array.IndexOf(current.Kinds,"内屏");
+        return current.Keys[i]==Original.Keys[0] && IsTarget(current.Select(1-i));
+    }
+    internal bool Mirrored(DisplayMap current){
+        if(!IsPanelPair(current))return false;
+        var first=DesktopRegion.Source(current,0);
+        return !first.IsEmpty && first.X==0 && first.Y==0 && first==DesktopRegion.Source(current,1)
+            && current.DesktopSize(0)==Original.DesktopSize(0);
+    }
+    internal DisplayMap MirrorRequest(DisplayMap current){
+        if(!Original.PanelOnly || !IsTarget(current) || current.DesktopSize(0)=="" ||
+            current.DesktopSize(0)!=Original.DesktopSize(0))return null;
+        var paths=new byte[144];
+        Buffer.BlockCopy(current.Select(0).Paths,0,paths,0,72);
+        Buffer.BlockCopy(Original.Select(0).Paths,0,paths,72,72);
+        // No source mode index. Both paths use clone group zero, even across adapters.
+        for(int i=0;i<2;i++)DisplayMap.Put(paths,i*72+12,0xffff0000u);
+        return new DisplayMap{Paths=paths,Modes=new byte[0],VirtualClone=true,
+            Kinds=new[]{"VDD","内屏"},Names=new[]{current.Names[0],Original.Names[0]},Keys=new[]{current.Keys[0],Original.Keys[0]}};
     }
     internal bool IsTarget(DisplayMap current)
     {

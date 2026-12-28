@@ -54,6 +54,7 @@ internal static class RouteWorker
     static volatile bool received;
     internal const int Success=0, Refused=11, Failed=12, Changed=13, RecoveryNeeded=14, Interrupted=15;
     static volatile bool stop;
+    static int panelCommand;
     static int pulse;
     static int PulseAge(){return unchecked(Environment.TickCount-Volatile.Read(ref pulse));}
     static bool End(){return stop || PulseAge()>6500;}
@@ -62,6 +63,7 @@ internal static class RouteWorker
             string message;
             while((message=Console.ReadLine())!=null){
                 if(message=="confirmed")received=true;
+                else if(message=="panel-on" || message=="panel-off")Interlocked.Exchange(ref panelCommand,message=="panel-on"?1:-1);
                 else if(message!="ping")break;
                 Volatile.Write(ref pulse,Environment.TickCount);
             }
@@ -102,11 +104,23 @@ internal static class RouteWorker
         long nextCheck=1000;
         uint last=0;
         if(trial && !Idle.TryRead(out last))return Interrupted;
-        bool uuOwned=false;
+        bool uuOwned=false,mirroring=false;
         int stable=0,errors=0;
         while(true){
             Thread.Sleep(200);
             if(End())return Report(stop?"parent-stop":"heartbeat-timeout",Interrupted);
+            int request=Interlocked.Exchange(ref panelCommand,0);
+            if(request!=0 && command=="idle"){
+                bool desired=request>0;
+                bool success=false;
+                try{
+                    if(desired!=mirroring && !uuOwned && RoutePolicy.Approved()==plan.Key)
+                        success=SwitchPanel(api,plan,desired,End);
+                }catch(Exception){}
+                if(success)mirroring=desired;
+                Report(success?(desired?"panel-on":"panel-off"):"panel-failed",0);
+                lastLayout="";nextCheck=0;
+            }
             if(direct && received && !confirmed){
                 confirmed=true;
                 deadline=Math.Min(deadline,elapsed.ElapsedMilliseconds+ClickGraceMs);
@@ -131,7 +145,9 @@ internal static class RouteWorker
                     if(++errors>=5)return Failed;continue;
                 }
                 if(!trial){
-                    string layout=OutputState.From(plan,current).Wire();
+                    var snapshot=OutputState.From(plan,current);
+                    if(mirroring && plan.Mirrored(current))snapshot=new OutputState("mirror",snapshot.Detail);
+                    string layout=snapshot.Wire();
                     if(layout!=lastLayout){lastLayout=layout;Report(layout,0);}
                 }
                 if(current.Has("UU") && !trial && !uuOwned)Report("uu-owner",0);
@@ -141,10 +157,12 @@ internal static class RouteWorker
                     if(left!=previous){Report("grace="+left,0);previous=left;}
                 }
                 if(!trial && current.Has("UU")){
-                    uuOwned=true;stable=0;
+                    mirroring=false;uuOwned=true;stable=0;
                     continue;
                 }
+                if(mirroring && plan.Mirrored(current)){stable=0;continue;}
                 if(plan.IsTarget(current)){
+                    mirroring=false;
                     if(uuOwned)Report("vdd-owner",0);
                     uuOwned=false;stable=0;
                     continue;
@@ -161,6 +179,29 @@ internal static class RouteWorker
                 return Report("changed",Changed);
             }
         }
+    }
+    internal static bool SwitchPanel(DisplayApi api,DisplayPlan plan,bool enable,Func<bool> end){
+        if(!plan.Ready || !plan.Original.PanelOnly || plan.AutomaticMode || end() || api.Blocked())return false;
+        var live=api.Query(false);
+        if(!enable && !plan.Mirrored(live))return false;
+        var target=enable?plan.MirrorRequest(live):plan.Target;
+        if(target==null || api.Config(target,false,false)!=0 || api.Config(plan.Original,false,false)!=0 ||
+            api.Config(plan.Target,false,false)!=0 || api.Blocked() || end())return false;
+        var check=api.Query(false);
+        if(check.Layout!=live.Layout || (enable?plan.MirrorRequest(check)==null:!plan.Mirrored(check)) ||
+            end() || api.Blocked() || api.Config(target,true,false)!=0)return false;
+        for(int i=0;i<15;i++){
+            if(i>0)Thread.Sleep(150);
+            if(end() || api.Blocked())return false;
+            try{check=api.Query(false);}catch(Exception){continue;}
+            if(check.Has("UU"))return false;
+            if(enable?plan.Mirrored(check):plan.IsTarget(check) && check.DesktopSize(0)==plan.Original.DesktopSize(0))return true;
+        }
+        // Only undo an unconfirmed pair that we just requested. Leave other software's layouts alone.
+        if(enable && plan.IsPanelPair(check) && !end() && !api.Blocked() &&
+            api.Config(plan.Target,false,false)==0 && plan.IsPanelPair(api.Query(false)) && !end() && !api.Blocked())
+            api.Config(plan.Target,true,false);
+        return false;
     }
     internal static bool ResumeAfterUU(DisplayApi api,DisplayPlan plan){
         if(End() || api.Blocked() || RoutePolicy.Approved()!=plan.Key)return false;
@@ -217,7 +258,7 @@ internal static class RouteWorker
         if(plan==null || !plan.Ready)return Refused;
         try{
             var now=api.Query(false);
-            if(plan.KnownClone(now))return RestorePanel(api,plan);
+            if(plan.KnownClone(now) || plan.Mirrored(now))return RestorePanel(api,plan);
             if(now.Layout==plan.Original.Layout){
                 if(plan.Original.Restored(now))return Success;
                 // UU may have restored the correct screens at its streaming resolution.
@@ -256,8 +297,9 @@ internal static class RouteWorker
     }
     static int RestorePanel(DisplayApi api,DisplayPlan plan){
         try{
-            if(api.Blocked() || api.Config(plan.Original,false,false)!=0 ||
-               !plan.KnownClone(api.Query(false)) || api.Blocked())return Changed;
+            if(api.Blocked() || api.Config(plan.Original,false,false)!=0)return Changed;
+            var pair=api.Query(false);
+            if((!plan.KnownClone(pair) && !plan.Mirrored(pair)) || api.Blocked())return Changed;
             if(api.Config(plan.Original,true,false)!=0)return Changed;
             for(int n=0;n<8;n++){
                 if(n>0)Thread.Sleep(150);
@@ -329,6 +371,18 @@ internal sealed class RouteSession
         }catch(Exception){return false;}
     }
     internal volatile bool UuOwns, SawUU;
+    internal volatile bool SwitchingPanel,PanelFailed;
+    internal int NextBrightness=-1;
+    internal bool CanSwitchPanel {
+        get{return !Trial && !Reconnect && Switched && !Cancelled && !UuOwns && !SwitchingPanel &&
+            Plan.Original.PanelOnly && !Plan.AutomaticMode && (Output.Kind=="solo" || Output.Kind=="mirror");}
+    }
+    internal bool RequestPanel(bool enable){
+        if(!CanSwitchPanel || enable!=(Output.Kind=="solo"))return false;
+        PanelFailed=false;SwitchingPanel=true;
+        try{Child.StandardInput.WriteLine(enable?"panel-on":"panel-off");return true;}
+        catch(Exception){SwitchingPanel=false;PanelFailed=true;return false;}
+    }
     internal volatile int DisconnectSeconds=-1;
     internal int Remaining {get{return (int)Math.Max(0,(deadline-watch.ElapsedMilliseconds+999)/1000);}}
     internal readonly Process Child;
@@ -362,6 +416,8 @@ internal sealed class RouteSession
         Child=new Process{StartInfo=info};
         Child.OutputDataReceived+=delegate(object sender,DataReceivedEventArgs e){
             if(e.Data=="ready")activated=true;
+            else if(e.Data=="panel-failed"){PanelFailed=true;SwitchingPanel=false;}
+            else if(e.Data=="panel-on" || e.Data=="panel-off"){Output=OutputState.Pending;}
             else if(e.Data=="uu-owner"){UuOwns=true;SawUU=true;}
             else if(e.Data=="vdd-owner")UuOwns=false;
             else if(e.Data!=null && e.Data.StartsWith("grace=")){
@@ -370,7 +426,9 @@ internal sealed class RouteSession
                     DisconnectSeconds=seconds; SawUU=true;
                 }
             }
-            else if(e.Data!=null && e.Data.StartsWith("layout="))Output=OutputState.Parse(e.Data);
+            else if(e.Data!=null && e.Data.StartsWith("layout=")){
+                Output=OutputState.Parse(e.Data);SwitchingPanel=false;
+            }
             else if(e.Data!=null && !(e.Data=="parent-stop" && Reason!=null) && Reason!="manual")Reason=e.Data;
         };
         Child.Start();

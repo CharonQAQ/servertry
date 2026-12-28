@@ -18,13 +18,30 @@ internal sealed class LightService {
         internal string Id;
         internal int Value;
         internal bool Contrast,Relative;
+        internal string PanelKey;
     }
     readonly Dictionary<string,Request> pending=new Dictionary<string,Request>();
     bool active,refresh;
     volatile int revision;
     volatile bool closed;
     bool wasDay;
-    internal LightService(Action<Action> publish):this(publish,()=>new DisplayApi().Query(false),Lights.Read){}
+    internal LightService(Action<Action> publish):this(publish,()=>new DisplayApi().Query(false),Lights.Read){hardware=true;}
+    readonly bool hardware;
+    string cachedLayout;
+    bool hasStandby;
+    int lastList;
+    void IncludeStandby(DisplayMap map){
+        if(!hardware || map==null || map.Has("VDD"))return;
+        if(map.Layout!=cachedLayout || unchecked(Environment.TickCount-lastList)>30000){
+            hasStandby=false;
+            try{
+                var all=new DisplayApi().Query(true);
+                for(int i=0;i<all.Count;i++)if(all.Kinds[i]=="VDD" && DisplayMap.Read(all.Paths,72*i+60)!=0)hasStandby=true;
+            }catch(Exception){}
+            cachedLayout=map.Layout;lastList=Environment.TickCount;
+        }
+        map.StandbyVdd=hasStandby;
+    }
     internal LightService(Action<Action> publish,Func<DisplayMap> current,Func<LightOptions,DisplayMap,List<Lamp>> enumerate){
         query=current;read=enumerate;
         post=publish;wasDay=Options.Daytime(Minute());
@@ -57,6 +74,19 @@ internal sealed class LightService {
             revision++;Begin();
         }
     }
+    // Only target the built-in display from the verified session. Never fall back to all screens.
+    internal void SetPanel(string key,int value){
+        if(String.IsNullOrEmpty(key))return;
+        lock(gate){
+            pending["@panel:B"]=new Request{PanelKey=key,Value=LightOptions.Percent(value)};
+            revision++;Begin();
+        }
+    }
+    internal static bool MatchesPanel(DisplayMap map,string key){
+        if(map==null || map.Has("UU"))return false;
+        int i=Array.IndexOf(map.Kinds,"内屏");
+        return i>=0 && map.Keys[i]==key && map.DesktopSize(i)!="";
+    }
     void Begin(){
         if(active||closed)return;
         active=true;ThreadPool.QueueUserWorkItem(delegate{Work();});
@@ -81,11 +111,18 @@ internal sealed class LightService {
                     var expected=new Dictionary<string,int>();
                     foreach(var req in writes){
                         var targets=lamps.Where(l=>req.Id==null || req.Id==l.Id).ToArray();
+                        if(req.PanelKey!=null){
+                            targets=targets.Where(l=>l.BuiltIn).ToArray();
+                            if(targets.Length!=1 || !MatchesPanel(layout,req.PanelKey)){
+                                error="未确认原内屏，已跳过亮度调整。";continue;
+                            }
+                        }
                         if(targets.Length==0)error="没有可调节的实体屏幕";
                         foreach(var lamp in targets){
                             if(closed)return;
                             if(config!=Options)break;
-                            if(query().Layout!=layout.Layout)throw new InvalidOperationException();
+                            var current=query();
+                            if(current.Layout!=layout.Layout || (req.PanelKey!=null && !MatchesPanel(current,req.PanelKey)))throw new InvalidOperationException();
                             int v=LightOptions.Percent(req.Relative?lamp.Value+req.Value:req.Value);
                             try{
                                 lamp.Set(v,req.Contrast);
@@ -103,6 +140,7 @@ internal sealed class LightService {
                     }
                 }
             }catch(Exception){error="暂时无法读取显示器，请稍后刷新。";}
+            if(!closed)IncludeStandby(layout);
             if(!closed)post(delegate{
                 if(closed || serial!=revision)return;
                 if(Changed!=null)Changed(lamps,layout,error);

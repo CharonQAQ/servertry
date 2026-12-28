@@ -63,6 +63,10 @@ class FakeApi : DisplayApi
         if(map.OnlyVdd && deny)return 87;
         if(map.Physical && ((writes==2 && fail1)||(writes==3 && fail2)|| (writes==4&&fail3)))return 87;
         // An actual query after an emergency panel-only apply returns a resolved mode.
+        if(map.VirtualClone && !ignoreChange){
+            current=ClonePanel();
+            return 0;
+        }
         if(!ignoreChange)current=map.Physical && map.Modes.Length==0 ? Map("内屏") : map;
         return 0;
     }

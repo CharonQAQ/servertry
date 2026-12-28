@@ -400,6 +400,9 @@ internal sealed partial class OptionsForm
             try{ShowPage(true);}finally{openingLive=false;}
             RouteBusy(true);
         }
+        previousOutputs=session.Plan.Original;
+        panelSession=session;
+        UpdatePanelControls();
         bool editable=session.Switched && !session.Trial && !session.Reconnect && !session.Cancelled;
         if(editable!=liveEditable){
             liveEditable=editable;
@@ -434,6 +437,12 @@ internal sealed partial class OptionsForm
         liveEditable=false;
         Show("ServerHealth",busy && Inspecting);
         Txt("Mode").Text=busy?"服务器模式":"主机模式";
+        if(!busy){
+            previousOutputs=null;panelSession=null;lastScreenKind="";
+            UpdatePanelControls();
+        }
+        Btn("ArrangeScreens").IsEnabled=!busy;
+        Find<FrameworkElement>("DisplaySliders").IsEnabled=!busy;
         Find<FrameworkElement>("LampRows").IsEnabled=!busy;
         Find<UniformGrid>("Scenes").IsEnabled=!busy && Find<StackPanel>("LampRows").Children.Count>0;
         Btn("Practice").IsEnabled=Btn("BlackNow").IsEnabled=!busy;
@@ -458,7 +467,7 @@ internal sealed partial class OptionsForm
         testedKey=key;
         RouteBusy(false);
         if(Inspecting)ScanRoute(message);
-        if(AtHome && LightsPanel!=null)LightsPanel.Refresh();
+        if((AtHome || ViewingScreens) && LightsPanel!=null)LightsPanel.Refresh();
     }
     void SetTime(int t){
         Input("Minutes").Text=(t/60).ToString();

@@ -10,7 +10,15 @@
 
 窗口支持拖动、缩放、最小化、最大化和还原。窄屏下导航文字自动收起，最窄时图标移动到顶部。修改开关和计划后点「保存设置」。亮度与暂停计时立即生效。
 
-正式接管稳定后，仍可浏览所有页面、调整任务守护和远程规则。保存会关闭面板，接管继续运行。左下角的「退出接管」可恢复显示。接管策略、切屏测试和即时屏幕操作会暂时锁定。
+正式接管稳定后，仍可浏览所有页面、调整任务守护和远程规则。保存会关闭面板，接管继续运行。左下角的「退出接管」可恢复显示。接管策略、切屏测试和立即黑屏会暂时锁定。
+
+「显示器设置」按 Windows 桌面坐标展示内屏、外屏和虚拟屏。复制组共用方框，待命的独立虚拟屏单独列出。日常使用可直接拖动每块受支持屏幕的亮度滑块。「调整排列」会打开 Windows 显示设置。
+
+从仅内屏进入已验证的同分辨率接管后，可用「内屏与亮度」请求同步显示桌面，或切回仅虚拟屏。**开启内屏会公开当前桌面，切换可能导致远程断流，首次使用请留在电脑旁。** 内屏关闭时可预设下次开启或手动恢复的亮度，仅本次会话有效。显示驱动需要支持跨适配器复制。
+
+| 日常多屏 | 服务器接管 |
+| --- | --- |
+| ![显示器排布示例](docs/screens.png) | ![内屏亮度预设示例](docs/server-screens.png) |
 
 ## 从这里开始
 
@@ -62,6 +70,7 @@
 ## 可选组件
 
 - [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray#command-line-arguments) 通过公开命令行接口联动。仅识别当前用户标准安装目录中的运行实例。也可使用原生 [WMI 内屏亮度](https://learn.microsoft.com/en-us/windows/win32/wmicoreprov/wmimonitorbrightness) 和 [DDC/CI 外接屏控制](https://learn.microsoft.com/en-us/windows/win32/monitor/high-level-monitor-configuration-functions)。支持程度取决于显示器、驱动及连接方式。
+- 临时布局使用 [Windows SetDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdisplayconfig) 验证后再应用，不保存接管布局。
 - 服务器模式需要 [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver/wiki/Installation) 的 MttVDD 设备。请按驱动项目说明安装和配置所需分辨率。显示器配置变化后可能需要重新试切。纯黑和调光无需虚拟驱动。
 - 独立项目，未捆绑第三方应用或驱动。为兼容旧版本，应用设置及验证记录仍保存在当前用户的 `HKCU\Software\ZhuangSi`。登录启动由用户选择。默认不启用自动接管、定时调光、全局亮度快捷键或原生 DDC/CI。
 

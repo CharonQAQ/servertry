@@ -88,6 +88,52 @@ class LiveCheck{
             }
             if(manual.Poll(out code))throw new Exception("mock session lost");
         }
+        var fake=new FakeApi{current=FakeApi.Map("VDD")};
+        var proposal=plan.MirrorRequest(fake.current);
+        Check(proposal.VirtualClone && DisplayMap.Read(proposal.Paths,12)==0xffff0000 && DisplayMap.Read(proposal.Paths,84)==0xffff0000,"one virtual clone group");
+        fake.remote=true;
+        Check(!RouteWorker.SwitchPanel(fake,plan,true,()=>false) && fake.writes==0,"no takeover from another remote display owner");
+        fake.remote=false;fake.failValidation=true;
+        Check(!RouteWorker.SwitchPanel(fake,plan,true,()=>false) && fake.writes==0,"failed validation makes no display changes");
+        fake.failValidation=false;
+        Check(!RouteWorker.SwitchPanel(fake,plan,true,()=>true) && fake.writes==0,"cancel prevents apply");
+        Check(RouteWorker.SwitchPanel(fake,plan,true,()=>false) && plan.Mirrored(fake.current),"mirror on");
+        Check(RouteWorker.Restore(fake,plan)==0 && fake.current.PanelOnly && fake.saves==0,"mirror exits to panel without saving Windows layout");
+        fake.current=FakeApi.Triple();
+        Check(!RouteWorker.SwitchPanel(fake,plan,false,()=>false) && fake.current.Count==3,"never override a third display");
+        Action<string> awaitState=kind=>{
+            for(int n=0;n<44;n++){
+                int exitCode;
+                if(manual.Poll(out exitCode))throw new Exception("session ended "+exitCode);
+                if(manual.Output.Kind==kind && !manual.SwitchingPanel)return;
+                Thread.Sleep(80);
+            }
+            throw new Exception("missing state "+kind+" / "+manual.Output.Kind);
+        };
+        awaitState("solo");
+        g.LiveRoute(manual,false);
+        g.SelectPage("Inspect");
+        g.Find<Button>("ServerScreens").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(g.ViewingScreens,"server display shortcut");
+        g.UpdateLights(new System.Collections.Generic.List<Lamp>(),FakeApi.Map("VDD"),"");
+        g.Find<Slider>("PanelSlider").Value=64;
+        Check(manual.NextBrightness==64 && !manual.SwitchingPanel && manual.Output.Kind=="solo","set next brightness without activating panel");
+        Check(g.Find<Button>("TogglePanel").IsEnabled && !g.Find<Button>("ArrangeScreens").IsEnabled,"only explicit panel action allowed");
+        g.SetTheme(2);layout.Arrange(1096,806);
+        var screenSize=new Size(g.View.Width,g.View.Height);
+        panel.Measure(screenSize);panel.Arrange(new Rect(screenSize));panel.UpdateLayout();
+        var preview=new RenderTargetBitmap((int)screenSize.Width,(int)screenSize.Height,96,96,PixelFormats.Pbgra32);
+        preview.Render(panel);var pngMap=new PngBitmapEncoder();pngMap.Frames.Add(BitmapFrame.Create(preview));
+        using(var stream=File.Create("bin/server-screens.png"))pngMap.Save(stream);
+        Check(manual.RequestPanel(true) && !manual.RequestPanel(true),"one mirror request at a time");
+        awaitState("mirror");
+        g.LiveRoute(manual,false);
+        Check(!manual.Output.Warning && g.Find<Button>("TogglePanel").Content.ToString()=="关闭内屏","intentional panel on is not a conflict");
+        Check(manual.RequestPanel(false),"switch back to solo");
+        awaitState("solo");
+        g.LiveRoute(manual,false);
+        Check(manual.Switched && !manual.Cancelled && !manual.PanelFailed,"server remains active after both transitions");
+        g.SelectPage("GeneralTab");
         var edit=new OptionsForm(60,true,true,true,false,System.Drawing.SystemIcons.Application);
         edit.LiveRoute(manual,false);
         edit.SelectPage("PhysicalTab");

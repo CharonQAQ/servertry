@@ -26,7 +26,7 @@ internal sealed partial class TrayApp {
     void InitTools(){
         lights=new LightService(a=>Post(delegate{a();}));
         lights.Changed=(lamps,layout,error)=>{if(options!=null)options.UpdateLights(lamps,layout,error);};
-        lights.Failure=msg=>{if(options==null || !options.AtHome)tray.ShowBalloonTip(4000,"屏幕亮度",msg,ToolTipIcon.Info);};
+        lights.Failure=msg=>{if(options==null || (!options.AtHome && !options.ViewingScreens))tray.ShowBalloonTip(4000,"屏幕亮度",msg,ToolTipIcon.Info);};
         dispatch.Adjust=delta=>{if(route==null && releasedTest==null)lights.Set(null,delta,false,true);};
         ApplyTools();
     }
@@ -53,8 +53,8 @@ internal sealed partial class TrayApp {
         if(route==null && releasedTest==null){
             bool avoid=Avoid();
             if(guarded!=avoid){guarded=avoid;ApplyRules();}
-            if(options!=null && options.AtHome && cover==null && ticks%25==0)lights.Refresh();
         }
+        if(options!=null && (options.AtHome || options.ViewingScreens) && cover==null && ticks%(options.ViewingScreens?5:25)==0)lights.Refresh();
         lights.CheckClock(!guarded && route==null && releasedTest==null && testDelay==0);
     }
 }
