@@ -8,7 +8,7 @@ try {
         '/win32icon:src\Blackout.ico','/resource:src\Settings.xaml,Settings.xaml',"/lib:$fw\WPF",
         '/r:WindowsBase.dll,PresentationFramework.dll,PresentationCore.dll,System.Xaml.dll,WindowsFormsIntegration.dll,System.Management.dll')
     $sources = @(Get-ChildItem .\src\*.cs | Sort-Object Name | ForEach-Object { $_.FullName })
-    & $csc /target:winexe /out:bin\装死.exe @common @sources
-    if ($LASTEXITCODE) { throw 'StillHost build failed' }
-    Write-Output 'Built bin\装死.exe'
+    & $csc /target:winexe /out:bin\servertry.exe @common @sources
+    if ($LASTEXITCODE) { throw 'servertry build failed' }
+    Write-Output 'Built bin\servertry.exe'
 } finally { Pop-Location }

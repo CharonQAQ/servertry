@@ -13,6 +13,7 @@ class Verify {
     [STAThread] static void Main(string[] args) {
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); var asm=Assembly.LoadFile(System.IO.Path.GetFullPath(args[0]));
         var form=asm.GetType("BlackScreen");
+        Assert(asm.GetName().Name=="servertry" && asm.GetCustomAttribute<AssemblyProductAttribute>().Product=="servertry","product name");
         int imports=0;
         foreach(var t in asm.GetTypes()){
             foreach(var method in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly)){
@@ -25,7 +26,7 @@ class Verify {
         Assert(imports==22,"no other native APIs");
         var flags=BindingFlags.NonPublic | BindingFlags.Instance;
         using(var f=(Form)Activator.CreateInstance(form,true)){
-            Assert(f.Text.StartsWith("装死"),"title");
+            Assert(f.Text.StartsWith("servertry"),"title");
             object[] query={Message.Create(f.Handle,0x11,IntPtr.Zero,IntPtr.Zero)};
             form.GetMethod("WndProc",flags).Invoke(f,query);
             Assert(((Message)query[0]).Result!=IntPtr.Zero,"window accepts simulated Windows shutdown query");

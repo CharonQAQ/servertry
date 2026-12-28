@@ -25,7 +25,7 @@ internal sealed class OutputState {
     }
     internal string Advice {
         get{switch(Kind){
-            case "uu-panel":case "uu":return "请在 UU 中选择「不关闭本机屏幕」。装死会等待 UU 释放显示，不强制切换。";
+            case "uu-panel":case "uu":return "请在 UU 中选择「不关闭本机屏幕」。servertry 会等待 UU 释放显示，不强制切换。";
             case "panel":return "本机可能显示桌面。请检查远程软件的关屏选项和当前显示布局。";
             case "size":return "请核对远端分辨率。为避免断流，本次接管不强制改回。";
             case "other":case "unknown":return "请检查实体屏和显示连接。";
@@ -82,7 +82,7 @@ internal sealed class DirectMarker : Form {
     readonly Label description=new Label();
     readonly Button confirm=new Button();
     internal DirectMarker(RouteSession session){
-        Text="装死 · 直连测试";
+        Text="servertry · 直连测试";
         AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.None;
         StartPosition=FormStartPosition.Manual;
@@ -91,7 +91,7 @@ internal sealed class DirectMarker : Form {
         ForeColor=Color.White;
         Font=new Font("Microsoft YaHei UI",20,FontStyle.Regular,GraphicsUnit.Pixel);
         ClientSize=new Size(648,272);
-        var heading=new Label{Text="装死   /   虚拟屏直连测试",Bounds=new Rectangle(30,20,595,48),Font=new Font(Font.FontFamily,29,FontStyle.Bold,GraphicsUnit.Pixel)};
+        var heading=new Label{Text="servertry   /   虚拟屏直连测试",Bounds=new Rectangle(30,20,595,48),Font=new Font(Font.FontFamily,29,FontStyle.Bold,GraphicsUnit.Pixel)};
         description.Bounds=new Rectangle(30,76,595,40);description.ForeColor=Color.LightBlue;
         confirm.Bounds=new Rectangle(30,123,588,68);confirm.BackColor=Color.FromArgb(197,240,224);
         confirm.ForeColor=Color.FromArgb(16,45,57);confirm.FlatStyle=FlatStyle.Flat;confirm.FlatAppearance.BorderSize=0;

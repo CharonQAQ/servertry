@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="装死 · StillHost" Width="1024" Height="720" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+ Title="servertry 设置" Width="1024" Height="720" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
  Background="#F0F3F9" Foreground="#151515" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="15"
  UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
  <Window.Resources>
@@ -130,7 +130,7 @@
  <Grid Background="#F0F3F9"><Grid Name="LayoutRoot">
   <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <Grid Name="Header" Background="Transparent">
-   <TextBlock Text="装死 · StillHost 设置" FontSize="13" Margin="22,2,0,0" VerticalAlignment="Center" Foreground="#1A1A1A"/>
+   <TextBlock Text="servertry 设置" FontSize="13" Margin="22,2,0,0" VerticalAlignment="Center" Foreground="#1A1A1A"/>
    <StackPanel Name="TitleActions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
     <Button Name="Minimize" Style="{StaticResource CaptionButton}" Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化"/>
     <Button Name="Maximize" Style="{StaticResource CaptionButton}" Content="&#xE922;" AutomationProperties.Name="最大化" ToolTip="最大化"/>

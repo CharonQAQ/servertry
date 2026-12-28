@@ -274,7 +274,7 @@ internal sealed partial class OptionsForm
                 NormalDisplay.Separate(api,before,true);
                 ScanRoute("已解除复制。接管前请核对当前布局的验证状态。");
                 if(PageChanged!=null)PageChanged();
-            }catch(Exception e){ScanRoute(null);MessageBox.Show(View,e.Message,"装死 · 显示设置");}
+            }catch(Exception e){ScanRoute(null);MessageBox.Show(View,e.Message,"servertry · 显示设置");}
         };
         Btn("Trial").Click+=delegate{
             if(tryingRoute || testing || OnRoute==null)return;

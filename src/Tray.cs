@@ -9,7 +9,7 @@ internal static class Preferences
 {
     const string SettingsKey = @"Software\ZhuangSi";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string Name = "装死";
+    const string Name = "servertry";
     internal const int DefaultSeconds = -900;
     internal static string Command { get { return "\"" + Application.ExecutablePath + "\" --tray"; } }
 
@@ -71,7 +71,7 @@ internal static class Preferences
                     if (login)
                     {
                         if (run.GetValue(Name) != null)
-                            throw new InvalidOperationException("登录启动项中已有同名程序，请先检查原有的「装死」启动项。");
+                            throw new InvalidOperationException("登录启动项中已有同名程序，请先检查原有的「servertry」启动项。");
                         run.SetValue(Name, Command, RegistryValueKind.String);
                     }
                     else run.DeleteValue(Name, false);
@@ -146,7 +146,7 @@ internal sealed partial class TrayApp : ApplicationContext
             lastTitle=title;
             remoteInfo.Visible=true;
             remoteInfo.Text=title;
-            tray.Text="装死 · "+title+"\nCtrl + Alt + Shift + F10 退出";
+            tray.Text="servertry · "+title+"\nCtrl + Alt + Shift + F10 退出";
         }
     }
     void CheckServerOutput(){
@@ -155,7 +155,7 @@ internal sealed partial class TrayApp : ApplicationContext
         var output=route.Output;
         if(output.Warning)route.HadConflict=true;
         if(route.Alert.Sample(output))
-            tray.ShowBalloonTip(6000,"装死 · "+output.Title,output.Advice,ToolTipIcon.Warning);
+            tray.ShowBalloonTip(6000,"servertry · "+output.Title,output.Advice,ToolTipIcon.Warning);
         if(!route.Direct || !route.Switched)return;
         try{
             if(marker==null || marker.IsDisposed)marker=new DirectMarker(route);
@@ -222,7 +222,7 @@ internal sealed partial class TrayApp : ApplicationContext
         pause.Click += delegate { paused = !paused; Rearm(); };
         menu.MenuItems.Add(pause);
         menu.MenuItems.Add("-");
-        menu.MenuItems.Add("退出装死", delegate { Post(ExitThread); });
+        menu.MenuItems.Add("退出 servertry", delegate { Post(ExitThread); });
         tray.MouseClick += delegate(object sender, MouseEventArgs e) {
             if (e.Button == MouseButtons.Left) Post(Settings);
         };
@@ -257,7 +257,7 @@ internal sealed partial class TrayApp : ApplicationContext
         }
         catch (Exception e)
         {
-            MessageBox.Show(e.Message, "装死 · 未能保存时长", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(e.Message, "servertry · 未能保存时长", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -272,7 +272,7 @@ internal sealed partial class TrayApp : ApplicationContext
             if(options!=null)
                 options.Find<System.Windows.Controls.CheckBox>(watch?"WatchBlack":"ControlBlack").IsChecked=watch?watchBlack:controlBlack;
             ApplyRules();
-        } catch(Exception ex){MessageBox.Show(ex.Message,"装死 · 保存失败");}
+        } catch(Exception ex){MessageBox.Show(ex.Message,"servertry · 保存失败");}
     }
 
     void SelectMode(bool watch)
@@ -307,21 +307,21 @@ internal sealed partial class TrayApp : ApplicationContext
         remoteInfo.Text=testDelay>0?"单次测试中 · 暂时忽略 UU":
             ServerAuto?(paused||routeSuspended?"自动接管已暂停":"主机模式 · 空闲 "+Preferences.Duration(Delay)+" 后接管"):
             "UU "+RuleName+((Bypass||paused||seconds<0)?" · 自动黑屏暂停":" · 按空闲时间黑屏");
-        tray.Text = "装死 · " + (testDelay>0?"单次测试中": paused ? "已暂停" :
+        tray.Text = "servertry · " + (testDelay>0?"单次测试中": paused ? "已暂停" :
             ServerAuto?(routeSuspended?"自动接管暂停，请重新检查":"空闲 "+Preferences.Duration(Delay)+" 后接管"):
             seconds < 0 ? "自动黑屏已关闭" :
             Bypass ? "UU "+RuleName+" · 已暂停自动黑屏" :
             "空闲 " + Preferences.Duration(seconds) + " 后黑屏") + "\n右键打开设置";
         if(guarded && testDelay==0){
             remoteInfo.Visible=true;remoteInfo.Text="远程避让 · 自动化已暂停";
-            tray.Text="装死 · 远程避让中";
+            tray.Text="servertry · 远程避让中";
         }
         lastTitle=null;
         if(exitServer.Visible)ShowRouteState();
         else if(releasedTest!=null){
             remoteInfo.Visible=true;
             remoteInfo.Text="等待 UU 释放显示";
-            tray.Text="装死 · 等待 UU 释放显示";
+            tray.Text="servertry · 等待 UU 释放显示";
         }
         RefreshStatus(0);
     }
@@ -461,7 +461,7 @@ internal sealed partial class TrayApp : ApplicationContext
         catch (Exception e)
         {
             if (options != null) { options.Close(); options = null; }
-            MessageBox.Show(e.Message, "装死 · 无法打开设置", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(e.Message, "servertry · 无法打开设置", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -505,7 +505,7 @@ internal sealed partial class TrayApp : ApplicationContext
     void SuspendRoute(string message=null){
         routeSuspended=true;
         Rearm();
-        tray.ShowBalloonTip(5000,"装死",message??"自动接管已暂停。请检查主机模式并重新保存设置。",ToolTipIcon.Warning);
+        tray.ShowBalloonTip(5000,"servertry",message??"自动接管已暂停。请检查主机模式并重新保存设置。",ToolTipIcon.Warning);
     }
     void OpenCover(bool testing, bool manual=false)
     {
@@ -546,7 +546,7 @@ internal sealed partial class TrayApp : ApplicationContext
             paused=true;Rearm();
             string line=RoutePolicy.RecordCheck((done.Direct?"直连测试 · ":"")+"UU 释放显示 · "+(result==RouteWorker.Success?
                 "原屏幕与分辨率已恢复":"未能确认原分辨率，请核对显示设置"));
-            if(result!=RouteWorker.Success)tray.ShowBalloonTip(6000,"装死",line,ToolTipIcon.Warning);
+            if(result!=RouteWorker.Success)tray.ShowBalloonTip(6000,"servertry",line,ToolTipIcon.Warning);
             if(options!=null){if(options.Inspecting)options.ScanRoute(line);options.CheckResult(line);}
         }catch(Exception){releaseStable=0;}
     }
@@ -597,7 +597,7 @@ internal sealed partial class TrayApp : ApplicationContext
                 options.TrialEnded(null,"测试已结束。确认能正常操作后，可在托盘恢复自动计时。");
                 options.CheckResult(result);
             }
-            tray.ShowBalloonTip(7000,"装死 · 回连测试结束",result+"\n已暂停自动计时，右键托盘可恢复。",ToolTipIcon.Info);
+            tray.ShowBalloonTip(7000,"servertry · 回连测试结束",result+"\n已暂停自动计时，右键托盘可恢复。",ToolTipIcon.Info);
         }else if(done.Trial){
             if(options!=null){
                 bool ok=code==RouteWorker.Success && done.Switched && !done.Cancelled;
@@ -614,7 +614,7 @@ internal sealed partial class TrayApp : ApplicationContext
                 options.TrialEnded(null,releasedTest!=null?"等待 UU 释放显示。":normal?"已退出主机模式，自动计时暂停。":"接管已中止，请检查实体屏。");
         }
         if(code==RouteWorker.RecoveryNeeded)
-            tray.ShowBalloonTip(8000,"装死","未能验证原布局已恢复，请检查 Windows 显示设置。",ToolTipIcon.Error);
+            tray.ShowBalloonTip(8000,"servertry","未能验证原布局已恢复，请检查 Windows 显示设置。",ToolTipIcon.Error);
     }
 
     protected override void ExitThreadCore()

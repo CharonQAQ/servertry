@@ -5,7 +5,7 @@ try {
     . .\build.ps1
     & $csc /nologo /codepage:65001 /out:bin\Verify.exe tests\Verify.cs
     if ($LASTEXITCODE) { throw 'verify build' }
-    & .\bin\Verify.exe .\bin\装死.exe
+    & .\bin\Verify.exe .\bin\servertry.exe
     if ($LASTEXITCODE) { throw 'verify' }
     $worker = (Get-Content .\src\RouteWorker.cs -Encoding UTF8 -Raw).Replace('new DisplayApi()', 'new FakeApi()').Replace('Idle.TryRead(out last)','((last=1)==1)').Replace('Idle.TryRead(out tick)','((tick=1)==1)').Replace('@"Software\ZhuangSi"', '@"Software\ZhuangSi\CheckWorker60"')
     $worker = $worker.Replace('internal static string Approved(){','internal static string Approved(){return DisplayPlan.Inspect(new FakeApi()).Key;} internal static string UnusedApproved(){')
