@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+version=$(cat VERSION)
+arch=$(dpkg --print-architecture)
+dir="bin/linux-$arch"
+mkdir -p "$dir/DEBIAN" "$dir/usr/bin" "$dir/usr/share/applications" "$dir/usr/share/icons/hicolor/256x256/apps" "$dir/usr/share/doc/servertry" dist
+cc -std=c11 -O2 -Wall -Werror=implicit-function-declaration -Wformat=2 -Werror=format-security \
+  -DVERSION="\"$version\"" platforms/linux/servertry.c -o "$dir/usr/bin/servertry" \
+  $(pkg-config --cflags --libs libadwaita-1 x11 xscrnsaver)
+install -m644 platforms/linux/servertry.desktop "$dir/usr/share/applications/io.github.charonqaq.servertry.desktop"
+desktop-file-validate "$dir/usr/share/applications/io.github.charonqaq.servertry.desktop"
+python3 scripts/icon.py "$dir/usr/share/icons/hicolor/256x256/apps/io.github.charonqaq.servertry.png"
+install -m644 LICENSE "$dir/usr/share/doc/servertry/copyright"
+cat > "$dir/DEBIAN/control" <<EOF
+Package: servertry
+Version: $version
+Architecture: $arch
+Section: utils
+Priority: optional
+Maintainer: CharonQAQ <158310983+CharonQAQ@users.noreply.github.com>
+Depends: libadwaita-1-0 (>= 1.4), libgtk-4-1 (>= 4.12), libglib2.0-0t64 (>= 2.80), libxss1, libx11-6, libc6 (>= 2.38)
+Suggests: brightnessctl
+Description: Native multi-display black screen and host dashboard
+EOF
+GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none timeout 25 dbus-run-session -- xvfb-run -a "$dir/usr/bin/servertry" --smoke-test
+deb="dist/servertry-$version-linux-$arch.deb"
+dpkg-deb --root-owner-group --build "$dir" "$deb"
+dpkg-deb --info "$deb"
+dpkg-deb --contents "$deb"

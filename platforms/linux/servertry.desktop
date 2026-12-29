@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=servertry
+Comment=Host status and multi-monitor black screen
+Comment[zh_CN]=主机状态与多屏纯黑
+Exec=servertry
+Icon=io.github.charonqaq.servertry
+Terminal=false
+Categories=Utility;GTK;
+Actions=Black;Restore;
+
+[Desktop Action Black]
+Name=Black out screens
+Name[zh_CN]=立即纯黑
+Exec=servertry --black
+
+[Desktop Action Restore]
+Name=Restore screens
+Name[zh_CN]=恢复画面
+Exec=servertry --restore
