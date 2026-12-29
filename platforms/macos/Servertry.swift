@@ -65,13 +65,15 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
         status.button?.toolTip = "servertry"
         status.menu = NSMenu()
         rebuildMenu()
-        panel = NSWindow(contentRect:NSRect(x:0,y:0,width:490,height:550),
+        panel = NSWindow(contentRect:NSRect(x:0,y:0,width:490,height:645),
                          styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
         panel.title = "servertry"
         panel.isReleasedWhenClosed = false
         panel.contentView = NSHostingView(rootView: Dashboard(host:self))
         panel.contentMinSize = NSSize(width:390,height:340)
         panel.center()
+        NotificationCenter.default.addObserver(self,selector:#selector(closeShare),name:NSWindow.willCloseNotification,object:panel)
+        MouseShare.shared.changed = { [weak self] in self?.rearm() }
         NotificationCenter.default.addObserver(self, selector:#selector(changed),
             name:NSApplication.didChangeScreenParametersNotification, object:nil)
         changed()
@@ -120,7 +122,9 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
         timer = Timer.scheduledTimer(withTimeInterval:1, repeats:true) { [weak self] _ in self?.tick() }
     }
 
+    @objc func closeShare() { MouseShare.shared.stop() }
     @objc func changed() {
+        closeShare()
         if !panels.isEmpty { restore() }
         displays = NSScreen.screens
         rearm()
@@ -128,14 +132,18 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
     func rearm() {
         gate = IdleGate()
         statusText = !enabled ? "手动模式" : paused ? "计时已暂停" : "空闲 \(minutes) 分钟后纯黑"
+        if MouseShare.shared.running { statusText = "鼠标共享期间暂停自动纯黑" }
         if status != nil { rebuildMenu() }
     }
     func rebuildMenu() {
         guard let menu = status.menu else { return }
         menu.removeAllItems()
+        let sharing = MouseShare.shared.running
+        status.button?.image = NSImage(systemSymbolName:sharing ? "computermouse.fill" : "moon.zzz.fill", accessibilityDescription:"servertry")
         func item(_ title:String, _ action:Selector, _ key:String = "") {
             menu.addItem(withTitle:title, action:action, keyEquivalent:key).target = self
         }
+        if sharing { item("停止鼠标共享", #selector(closeShare)) }
         item("打开主机面板", #selector(show), ",")
         item(panels.isEmpty ? "立即纯黑" : "恢复画面", #selector(toggleBlack))
         if enabled { item(paused ? "恢复计时" : "暂停计时", #selector(togglePause)) }
@@ -159,6 +167,7 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
     }
     @objc func quit() { NSApp.terminate(nil) }
     func applicationWillTerminate(_ notification: Notification) {
+        closeShare()
         timer?.invalidate()
         wasVisible = false
         restore()
@@ -179,6 +188,7 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
         }
     }
     func cover() {
+        closeShare()
         guard panels.isEmpty, !NSScreen.screens.isEmpty else { return }
         wasVisible = panel.isVisible && !panel.isMiniaturized
         panel.orderOut(nil)
@@ -207,7 +217,7 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
         guard panels.isEmpty else { return }
         let now = ProcessInfo.processInfo.systemUptime
         if panel.isVisible && now >= nextSample { sample() }
-        guard enabled && !paused else { return }
+        guard enabled && !paused && !MouseShare.shared.running else { return }
         let events: [CGEventType] = [.keyDown,.keyUp,.flagsChanged,.mouseMoved,.leftMouseDown,
             .rightMouseDown,.otherMouseDown,.scrollWheel,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged]
         let idle = events.map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType:$0) }.min() ?? 0
@@ -258,6 +268,7 @@ struct Dashboard: View {
                     if !host.loginNote.isEmpty { Text(host.loginNote).font(.caption) }
                 } header: { Text("屏幕保护") }
                   footer: { Text("按 Esc 或双击左键恢复。纯黑仅遮挡画面，不会锁屏或阻止睡眠。").font(.caption) }
+                MouseSection()
                 Section("显示器") {
                     ForEach(host.displays.indices, id:\.self) { i in
                         let s = host.displays[i]
@@ -278,7 +289,7 @@ struct Dashboard: View {
                 Spacer()
                 Button("退出",action:host.quit)
             }.padding(.horizontal,20).padding(.vertical,12)
-        }.frame(minWidth:390,idealWidth:490,minHeight:340,idealHeight:550)
+        }.frame(minWidth:390,idealWidth:490,minHeight:340,idealHeight:645)
          .background(Color(nsColor:.windowBackgroundColor))
     }
 }

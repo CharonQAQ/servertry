@@ -68,7 +68,7 @@ internal sealed class DeskInput {
             if(b==1){buttons.Add(a);MouseEvent(2u<<(a*2),0);}
             else if(buttons.Remove(a))MouseEvent(4u<<(a*2),0);
         }else if(kind==4)MouseEvent(0x800,a);
-        else if(kind==5){
+        else if(kind==5 && !link.Peer.MouseOnly){
             if(b==1){keys.Add(a);KeyEvent(a,true);}
             else if(keys.Remove(a))KeyEvent(a,false);
         }
@@ -135,6 +135,7 @@ internal sealed partial class OptionsForm {
         if(key==Key.Escape){if(down)ReturnHome();return;}
         if(key==Key.F12){if(down)EndShare();return;}
         if(key==Key.Tab && (Keyboard.Modifiers&ModifierKeys.Alt)!=0){ReturnHome();return;}
+        if(link.Peer.MouseOnly)return;
         link.Send(5,KeyInterop.VirtualKeyFromKey(key),down?1:0);
     }
     void ReturnHome(){

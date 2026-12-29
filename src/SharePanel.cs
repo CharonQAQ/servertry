@@ -106,7 +106,7 @@ internal sealed partial class OptionsForm {
                 Show("ApproveInput",!link.Sender);
             }else if(msg=="ready"){
                 Show("PeerIdentity",false);Show("ApproveInput",false);
-                Txt("ShareTitle").Text=link.Sender?"已连接   ·   "+link.Peer.Name:"正在接收键鼠";
+                Txt("ShareTitle").Text=link.Sender?(link.Peer.MouseOnly?"仅鼠标   ·   ":"已连接   ·   ")+link.Peer.Name:link.Peer.MouseOnly?"正在接收鼠标":"正在接收键鼠";
                 Txt("ShareInfo").Text=link.Sender?"将鼠标移向选定边缘，停留片刻即可控制对方。":"已允许 "+link.Peer.Label+" 控制本机。按 F12 随时断开。";
                 DrawPeerBoard();
                 Show("EnterPeer",link.Sender);

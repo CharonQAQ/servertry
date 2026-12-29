@@ -16,6 +16,7 @@ using System.Diagnostics;
 
 internal sealed class LanPeer {
     internal string Name,Pin;
+    internal bool MouseOnly { get { return Name!=null && Name.EndsWith("-Mouse",StringComparison.Ordinal); } }
     internal IPAddress Address;
     internal int Port;
     internal long Seen;

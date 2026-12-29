@@ -17,6 +17,7 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSLocalNetworkUsageDescription</key><string>在同一局域网发现其他 servertry 设备，经双方确认后共享鼠标。</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
@@ -30,8 +31,15 @@ done
 iconutil -c icns "$root/servertry.iconset" -o "$app/Contents/Resources/servertry.icns"
 cp LICENSE "$app/Contents/Resources/"
 exe="$app/Contents/MacOS/servertry"
+(cd platforms/link && go test ./...)
+cp platforms/macos/Servertry.swift "$root/main.swift"
+cp "$(go env GOROOT)/LICENSE" "$app/Contents/Resources/Go-LICENSE"
 for cpu in arm64 x86_64; do
-  xcrun swiftc -swift-version 5 -O -target "$cpu-apple-macosx13.0" platforms/macos/Servertry.swift -o "$root/$cpu"
+  arch=arm64
+  if [[ "$cpu" == x86_64 ]]; then arch=amd64; fi
+  flags="-arch $cpu -mmacosx-version-min=13.0"
+  (cd platforms/link && CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" CC=clang CGO_CFLAGS="$flags" CGO_LDFLAGS="$flags" go build -trimpath -buildmode=c-archive -o "../../$root/link-$cpu.a" .)
+  xcrun swiftc -swift-version 5 -O -target "$cpu-apple-macosx13.0" -import-objc-header platforms/link/link.h "$root/main.swift" platforms/macos/Mouse.swift "$root/link-$cpu.a" -framework CoreFoundation -framework Security -framework SystemConfiguration -o "$root/$cpu"
 done
 lipo -create "$root/arm64" "$root/x86_64" -output "$exe"
 lipo "$exe" -verify_arch arm64 x86_64
