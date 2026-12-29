@@ -37,7 +37,8 @@ final class Curtain: NSWindow {
 }
 
 final class Host: NSObject, ObservableObject, NSApplicationDelegate {
-    private let prefs = UserDefaults.standard
+    private let prefs = CommandLine.arguments.contains("--smoke-test") ?
+        UserDefaults(suiteName:"io.github.charonqaq.servertry.preview")! : UserDefaults.standard
     private var gate = IdleGate()
     private var panels: [Curtain] = []
     private var timer: Timer?
@@ -89,8 +90,21 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
                 precondition(w.backgroundColor == .black && w.canBecomeKey)
                 w.close()
             }
-            print("PASS: native panel, menu, idle gate, curtain construction")
-            NSApp.terminate(nil)
+            panel.orderFrontRegardless()
+            DispatchQueue.main.asyncAfter(deadline:.now() + 1) { [self] in
+                if let file = ProcessInfo.processInfo.environment["SERVERTRY_PREVIEW"],
+                   let view = panel.contentView,
+                   let rep = view.bitmapImageRepForCachingDisplay(in:view.bounds) {
+                    view.cacheDisplay(in:view.bounds, to:rep)
+                    try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:file))
+                }
+                cover()
+                precondition(panels.count == NSScreen.screens.count && !panels.isEmpty)
+                panels.first?.dismissAll?()
+                precondition(panels.isEmpty && panel.isVisible)
+                print("PASS: native panel, menu, idle gate, curtain construction and restoration")
+                NSApp.terminate(nil)
+            }
             return
         }
         let loginLaunch = NSAppleEventManager.shared().currentAppleEvent?

@@ -310,6 +310,18 @@ static gboolean smoke_test(gpointer data) {
     g_assert_false(due(61000000,2000000,1,90000));
     g_assert_true(timer_ready);
     g_assert_true(gtk_widget_get_width(GTK_WIDGET(panel))>0);
+    const char *file = g_getenv("SERVERTRY_PREVIEW");
+    if (file) {
+        GtkWidget *widget = GTK_WIDGET(panel);
+        g_autoptr(GdkPaintable) paintable = gtk_widget_paintable_new(widget);
+        GtkSnapshot *shot = gtk_snapshot_new();
+        gdk_paintable_snapshot(paintable,shot,gtk_widget_get_width(widget),gtk_widget_get_height(widget));
+        g_autoptr(GskRenderNode) node = gtk_snapshot_free_to_node(shot);
+        if (!node) return G_SOURCE_CONTINUE;
+        GskRenderer *renderer = gtk_native_get_renderer(GTK_NATIVE(widget));
+        g_autoptr(GdkTexture) texture = gsk_renderer_render_texture(renderer,node,NULL);
+        g_assert_true(gdk_texture_save_to_png(texture,file));
+    }
     gtk_switch_set_active(automatic,TRUE);
     gtk_spin_button_set_value(duration,3);
     g_assert_true(interval==3);

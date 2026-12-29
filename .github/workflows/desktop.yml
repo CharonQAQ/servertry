@@ -11,13 +11,19 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash platforms/macos/build.sh
+        env:
+          SERVERTRY_PREVIEW: macos.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-macos
+          path: macos.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-macos
@@ -38,8 +44,15 @@ jobs:
       - name: Install GTK development and test dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libadwaita-1-dev libx11-dev libxss-dev xvfb xauth dbus-daemon desktop-file-utils
+          sudo apt-get install -y --no-install-recommends libadwaita-1-dev libx11-dev libxss-dev xvfb xauth dbus-daemon desktop-file-utils fonts-noto-cjk
       - run: bash platforms/linux/build.sh
+        env:
+          SERVERTRY_PREVIEW: linux.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.arch == 'X64'
+        with:
+          name: preview-linux
+          path: linux.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-linux-${{ runner.arch }}
