@@ -23,7 +23,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preview-macos
-          path: macos.png
+          path: 'macos*.png'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-macos
@@ -52,7 +52,7 @@ jobs:
         if: runner.arch == 'X64'
         with:
           name: preview-linux
-          path: linux.png
+          path: 'linux*.png'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-linux-${{ runner.arch }}

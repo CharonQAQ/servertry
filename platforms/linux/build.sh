@@ -23,7 +23,10 @@ Depends: libadwaita-1-0 (>= 1.4), libgtk-4-1 (>= 4.12), libglib2.0-0t64 (>= 2.80
 Suggests: brightnessctl
 Description: Native multi-display black screen and host dashboard
 EOF
-GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none timeout 25 dbus-run-session -- xvfb-run -a "$dir/usr/bin/servertry" --smoke-test
+for mode in light dark; do
+  if [[ "$mode" == dark && -n "${SERVERTRY_PREVIEW:-}" ]]; then export SERVERTRY_PREVIEW=linux-dark.png; fi
+  SERVERTRY_THEME=$mode GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none timeout 25 dbus-run-session -- xvfb-run -a "$dir/usr/bin/servertry" --smoke-test
+done
 deb="dist/servertry-$version-linux-$arch.deb"
 dpkg-deb --root-owner-group --build "$dir" "$deb"
 dpkg-deb --info "$deb"

@@ -37,5 +37,12 @@ lipo -create "$root/arm64" "$root/x86_64" -output "$exe"
 lipo "$exe" -verify_arch arm64 x86_64
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-"$exe" --smoke-test
+python3 - "$exe" <<'PY'
+import os, subprocess, sys
+for dark in ("0", "1"):
+    env = dict(os.environ, SERVERTRY_DARK=dark)
+    if dark == "1" and "SERVERTRY_PREVIEW" in env:
+        env["SERVERTRY_PREVIEW"] = "macos-dark.png"
+    subprocess.run([sys.argv[1], "--smoke-test"], env=env, check=True, timeout=45)
+PY
 ditto -c -k --keepParent "$app" "dist/servertry-$version-macos-universal.zip"

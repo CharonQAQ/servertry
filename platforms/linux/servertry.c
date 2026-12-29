@@ -77,11 +77,69 @@ static void cover(void) {
     }
 }
 
-static AdwActionRow *row(AdwPreferencesGroup *group, const char *title, const char *icon) {
+// Minimal desktop installations often omit the extended symbolic icon theme.
+// Draw the same monochrome marks at the widget's scale and foreground color.
+typedef enum { MOON, CLOCK, SLIDERS, DISPLAY, UPTIME, DRIVE, SUN } Symbol;
+static void mark(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data) {
+    GdkRGBA color;
+    gtk_widget_get_color(GTK_WIDGET(area), &color);
+    gdk_cairo_set_source_rgba(cr,&color);
+    cairo_scale(cr,w/20.,h/20.);
+    cairo_set_line_width(cr,1.65);
+    cairo_set_line_join(cr,CAIRO_LINE_JOIN_ROUND);
+    cairo_set_line_cap(cr,CAIRO_LINE_CAP_ROUND);
+    switch (GPOINTER_TO_INT(data)) {
+        case MOON:
+            cairo_move_to(cr,10,2.5);
+            cairo_curve_to(cr,5,2.5,2.5,6,2.5,10);
+            cairo_curve_to(cr,2.5,19.5,16,20,17.5,10);
+            cairo_curve_to(cr,12.5,12.5,7.5,7.5,10,2.5);
+            break;
+        case CLOCK:
+        case UPTIME:
+            cairo_arc(cr,10,10,7.2,0,2*G_PI);
+            cairo_move_to(cr,10,5.8); cairo_line_to(cr,10,10); cairo_line_to(cr,13,11.5);
+            if (GPOINTER_TO_INT(data)==UPTIME) {
+                cairo_move_to(cr,2,16); cairo_line_to(cr,4,18); cairo_line_to(cr,8,14);
+            }
+            break;
+        case SLIDERS:
+            for (int i=0;i<2;i++) {
+                int y=6+i*8,x=7+i*6;
+                cairo_move_to(cr,2,y); cairo_line_to(cr,x-2,y);
+                cairo_move_to(cr,18,y); cairo_line_to(cr,x+2,y);
+                cairo_arc(cr,x,y,2,0,2*G_PI);
+            }
+            break;
+        case DISPLAY:
+            cairo_rectangle(cr,2,3,16,11);
+            cairo_move_to(cr,10,14); cairo_line_to(cr,10,17);
+            cairo_move_to(cr,6,17); cairo_line_to(cr,14,17);
+            break;
+        case DRIVE:
+            cairo_rectangle(cr,2,11,16,5);
+            cairo_move_to(cr,2,11); cairo_line_to(cr,5,4); cairo_line_to(cr,15,4); cairo_line_to(cr,18,11);
+            cairo_move_to(cr,5,13.5); cairo_line_to(cr,6,13.5);
+            break;
+        case SUN:
+            cairo_arc(cr,10,10,4,0,2*G_PI);
+            cairo_translate(cr,10,10);
+            for (int i=0;i<8;i++) {
+                cairo_move_to(cr,6.5,0); cairo_line_to(cr,8.5,0); cairo_rotate(cr,G_PI/4);
+            }
+            break;
+    }
+    cairo_stroke(cr);
+}
+static AdwActionRow *row(AdwPreferencesGroup *group, const char *title, Symbol icon) {
     AdwActionRow *r = ADW_ACTION_ROW(adw_action_row_new());
     adw_preferences_row_set_title(ADW_PREFERENCES_ROW(r), title);
     adw_preferences_row_set_use_markup(ADW_PREFERENCES_ROW(r), FALSE);
-    adw_action_row_add_prefix(r, gtk_image_new_from_icon_name(icon));
+    GtkWidget *glyph = gtk_drawing_area_new();
+    gtk_widget_set_size_request(glyph,18,18);
+    gtk_widget_set_valign(glyph,GTK_ALIGN_CENTER);
+    gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(glyph),mark,GINT_TO_POINTER(icon),NULL);
+    adw_action_row_add_prefix(r, glyph);
     adw_preferences_group_add(group, GTK_WIDGET(r));
     return r;
 }
@@ -105,7 +163,7 @@ static void list_screens(void) {
         const char *name = gdk_monitor_get_model(m);
         g_autofree char *title = g_strdup_printf("%u   %s", i+1, name ? name : "显示器");
         g_autofree char *detail = g_strdup_printf("%d × %d   ·   位置 (%d, %d)",r.width,r.height,r.x,r.y);
-        adw_action_row_set_subtitle(row(screen_group,title,"video-display-symbolic"),detail);
+        adw_action_row_set_subtitle(row(screen_group,title,DISPLAY),detail);
     }
 }
 static void changed(GListModel *list, guint pos, guint removed, guint added, gpointer data) {
@@ -198,8 +256,11 @@ static gboolean tick(gpointer data) {
     return G_SOURCE_CONTINUE;
 }
 
-static void brightness(GtkRange *range, gpointer data) {
-    const char *tool = data;
+static guint brightness_timer;
+static gboolean apply_brightness(gpointer data) {
+    GtkRange *range = GTK_RANGE(data);
+    const char *tool = g_object_get_data(G_OBJECT(range),"tool");
+    brightness_timer = 0;
     g_autofree char *value = g_strdup_printf("%d%%",(int)gtk_range_get_value(range));
     const char *argv[] = {tool,"-q","-c","backlight","set",value,NULL};
     int status = -1;
@@ -208,6 +269,11 @@ static void brightness(GtkRange *range, gpointer data) {
         gtk_widget_set_sensitive(GTK_WIDGET(range),FALSE);
         adw_action_row_set_subtitle(status_row,"亮度调整失败，请检查背光设备权限");
     }
+    return G_SOURCE_REMOVE;
+}
+static void brightness(GtkRange *range, gpointer data) {
+    if (brightness_timer) g_source_remove(brightness_timer);
+    brightness_timer = g_timeout_add_full(G_PRIORITY_DEFAULT,150,apply_brightness,g_object_ref(range),g_object_unref);
 }
 static void add_brightness(AdwPreferencesGroup *group) {
     if (smoke) return;
@@ -228,16 +294,20 @@ static void add_brightness(AdwPreferencesGroup *group) {
     gtk_scale_set_draw_value(GTK_SCALE(slider),TRUE);
     gtk_scale_set_value_pos(GTK_SCALE(slider),GTK_POS_RIGHT);
     g_object_set_data_full(G_OBJECT(slider),"tool",g_strdup(tool),g_free);
-    g_signal_connect(slider,"value-changed",G_CALLBACK(brightness),g_object_get_data(G_OBJECT(slider),"tool"));
-    suffix(row(group,"内屏亮度","display-brightness-symbolic"),slider);
+    g_signal_connect(slider,"value-changed",G_CALLBACK(brightness),NULL);
+    suffix(row(group,"内屏亮度",SUN),slider);
 }
 static void close_panel(void) {
     if (refresh_id) g_source_remove(refresh_id);
+    if (brightness_timer) { g_source_remove(brightness_timer); brightness_timer=0; }
     g_signal_handlers_disconnect_by_func(screens,changed,NULL);
     panel=NULL;
 }
 static void activate(GApplication *application, gpointer data) {
     if (panel) { restore(); gtk_window_present(panel); return; }
+    gboolean dark = smoke && g_strcmp0(g_getenv("SERVERTRY_THEME"),"dark")==0;
+    if (smoke) adw_style_manager_set_color_scheme(adw_style_manager_get_default(),
+        dark ? ADW_COLOR_SCHEME_FORCE_DARK : ADW_COLOR_SCHEME_FORCE_LIGHT);
     panel = GTK_WINDOW(adw_application_window_new(GTK_APPLICATION(app)));
     gtk_window_set_title(panel,"servertry");
     gtk_window_set_default_size(panel,520,640);
@@ -264,27 +334,27 @@ static void activate(GApplication *application, gpointer data) {
                                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_unref(style);
     AdwPreferencesGroup *g=group_new("屏幕保护");
-    status_row=row(g,"纯黑遮罩","weather-clear-night-symbolic");
+    status_row=row(g,"纯黑遮罩",MOON);
     pause_button=gtk_button_new_with_label("暂停");
     g_signal_connect_swapped(pause_button,"clicked",G_CALLBACK(toggle_pause),NULL);
     suffix(status_row,pause_button);
-    idle_row=row(g,"空闲后自动纯黑","alarm-symbolic");
+    idle_row=row(g,"空闲后自动纯黑",CLOCK);
     automatic=GTK_SWITCH(gtk_switch_new());
-    gtk_switch_set_active(automatic,g_key_file_get_boolean(settings,"display","enabled",NULL));
+    gtk_switch_set_active(automatic,dark || g_key_file_get_boolean(settings,"display","enabled",NULL));
     suffix(idle_row,GTK_WIDGET(automatic));
     adw_action_row_set_activatable_widget(idle_row,GTK_WIDGET(automatic));
     duration=GTK_SPIN_BUTTON(gtk_spin_button_new_with_range(1,1440,1));
     int n=g_key_file_get_integer(settings,"display","minutes",NULL);
     interval=n>0 && n<=1440 ? n : 10;
     gtk_spin_button_set_value(duration,interval);
-    suffix(row(g,"等待分钟数","preferences-system-time-symbolic"),GTK_WIDGET(duration));
+    suffix(row(g,"等待分钟数",SLIDERS),GTK_WIDGET(duration));
     g_signal_connect_swapped(automatic,"notify::active",G_CALLBACK(save_settings),NULL);
     g_signal_connect_swapped(duration,"value-changed",G_CALLBACK(save_settings),NULL);
     adw_preferences_group_set_description(g,"按 Esc 或双击左键恢复。纯黑仅遮挡画面，不会锁屏或阻止睡眠。");
     g=group_new("主机状态");
     add_brightness(g);
-    uptime_row=row(g,"开机运行时间","system-run-symbolic");
-    space_row=row(g,"磁盘可用空间","drive-harddisk-symbolic");
+    uptime_row=row(g,"开机运行时间",UPTIME);
+    space_row=row(g,"磁盘可用空间",DRIVE);
     screens=gdk_display_get_monitors(gdk_display_get_default());
     g_signal_connect(screens,"items-changed",G_CALLBACK(changed),NULL);
     list_screens();

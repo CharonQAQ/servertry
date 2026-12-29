@@ -78,6 +78,13 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
         refreshLogin()
         sample()
         if simulation {
+            if ProcessInfo.processInfo.environment["SERVERTRY_DARK"] == "1" {
+                NSApp.appearance = NSAppearance(named:.darkAqua)
+                enabled = true
+            } else {
+                NSApp.appearance = NSAppearance(named:.aqua)
+                enabled = false
+            }
             let gate = IdleGate(armed:10)
             precondition(!gate.due(now:60,idle:99,minutes:1,enabled:true))
             precondition(gate.due(now:70,idle:60,minutes:1,enabled:true))
@@ -272,6 +279,7 @@ struct Dashboard: View {
                 Button("退出",action:host.quit)
             }.padding(.horizontal,20).padding(.vertical,12)
         }.frame(minWidth:390,idealWidth:490,minHeight:340,idealHeight:550)
+         .background(Color(nsColor:.windowBackgroundColor))
     }
 }
 
