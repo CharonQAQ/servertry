@@ -256,10 +256,10 @@ static void activate(GApplication *application, gpointer data) {
     gtk_widget_set_vexpand(GTK_WIDGET(page),TRUE);
     gtk_box_append(GTK_BOX(layout),GTK_WIDGET(page));
     GtkCssProvider *style=gtk_css_provider_new();
-    gtk_css_provider_load_from_data(style,
+    gtk_css_provider_load_from_string(style,
         "window.blackout { background: #000; box-shadow: none; border: none; }"
         "button.primary-action { background: @window_fg_color; color: @window_bg_color; }"
-        "button.primary-action:hover { opacity: 0.82; }",-1);
+        "button.primary-action:hover { opacity: 0.82; }");
     gtk_style_context_add_provider_for_display(gdk_display_get_default(),GTK_STYLE_PROVIDER(style),
                                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_unref(style);
@@ -303,6 +303,8 @@ static void do_black(GSimpleAction *action,GVariant *parameter,gpointer data) {
 static void do_restore(GSimpleAction *action,GVariant *parameter,gpointer data) { restore(); }
 
 static gboolean smoke_test(gpointer data) {
+    if (!panel || !gtk_widget_get_mapped(GTK_WIDGET(panel)) ||
+        gtk_widget_get_width(GTK_WIDGET(panel)) == 0) return G_SOURCE_CONTINUE;
     g_assert_true(due(61000000,1000000,1,60000));
     g_assert_false(due(61000000,1000000,1,59999));
     g_assert_false(due(61000000,2000000,1,90000));

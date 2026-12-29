@@ -22,7 +22,7 @@ class LiveCheck{
     var session=new RouteSession(plan,false,true,true);
     int code;
     for(int k=0;k<30&&session.Output.Kind!="solo";k++){
-      if(session.Poll(out code))throw new Exception("worker failed");Thread.Sleep(100);
+      if(session.Poll(out code))throw new Exception("worker failed "+code+" "+session.Reason);Thread.Sleep(100);
     }
     session.Poll(out code);
     Check(session.Output.Kind=="solo" && session.Switched,"worker reports VDD");

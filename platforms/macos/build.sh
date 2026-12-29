@@ -34,7 +34,7 @@ for cpu in arm64 x86_64; do
   xcrun swiftc -swift-version 5 -O -target "$cpu-apple-macosx13.0" platforms/macos/Servertry.swift -o "$root/$cpu"
 done
 lipo -create "$root/arm64" "$root/x86_64" -output "$exe"
-lipo -verify_arch arm64 x86_64 "$exe"
+lipo "$exe" -verify_arch arm64 x86_64
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 "$exe" --smoke-test

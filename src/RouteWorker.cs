@@ -73,7 +73,10 @@ internal static class RouteWorker
     internal static int Run(){
         try{
             if(!Console.IsInputRedirected || !Console.IsOutputRedirected)return Refused;
-            var command=Console.ReadLine();
+            // A UTF-8 parent may prefix the first pipe message with a BOM.
+            // The child has no attached console and may inherit a different code page.
+            Console.InputEncoding=new UTF8Encoding(false);
+            var command=(Console.ReadLine()??"").TrimStart('\uFEFF');
             if(command!="test" && command!="idle" && command!="reconnect" && command!="direct")return Refused;
             string expected=Console.ReadLine();
             if(String.IsNullOrEmpty(expected) || (command!="test" && RoutePolicy.Approved()!=expected))return Refused;
