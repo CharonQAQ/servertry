@@ -44,7 +44,7 @@ jobs:
       - name: Install GTK development and test dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libadwaita-1-dev libx11-dev libxss-dev xvfb xauth dbus-daemon desktop-file-utils fonts-noto-cjk
+          sudo apt-get install -y --no-install-recommends libadwaita-1-dev libx11-dev libxss-dev libxtst-dev xvfb xauth dbus-daemon desktop-file-utils fonts-noto-cjk
       - run: bash platforms/linux/build.sh
         env:
           SERVERTRY_PREVIEW: linux.png
@@ -69,6 +69,10 @@ jobs:
       - name: Build and test desktop app
         shell: pwsh
         run: |
+          Push-Location platforms/link
+          go test -v ./...
+          if ($LASTEXITCODE -ne 0) { throw 'Mouse sharing interoperability failed' }
+          Pop-Location
           ./test.ps1 -Quick
           $version=(Get-Content VERSION -Raw).Trim()
           if((Get-Item bin/servertry.exe).VersionInfo.FileVersion -ne "$version.0"){throw 'Unexpected Windows version'}

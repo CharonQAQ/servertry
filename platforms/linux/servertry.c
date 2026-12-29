@@ -52,7 +52,9 @@ static gboolean on_key(GtkEventControllerKey *controller, guint key, guint code,
 static void on_click(GtkGestureClick *gesture, int n, double x, double y, gpointer data) {
     if (n == 2) restore();
 }
+static void stop_mouse(void);
 static void cover(void) {
+    stop_mouse();
     if (covered() || !g_list_model_get_n_items(screens)) return;
     GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(panel));
     was_minimized = surface && (gdk_toplevel_get_state(GDK_TOPLEVEL(surface)) & GDK_TOPLEVEL_STATE_MINIMIZED);
@@ -153,6 +155,8 @@ static void suffix(AdwActionRow *row, GtkWidget *w) {
     gtk_widget_set_valign(w, GTK_ALIGN_CENTER);
     adw_action_row_add_suffix(row, w);
 }
+#include "mouse.h"
+
 static void list_screens(void) {
     if (screen_group) adw_preferences_page_remove(page, screen_group);
     screen_group = group_new("显示器");
@@ -167,6 +171,7 @@ static void list_screens(void) {
     }
 }
 static void changed(GListModel *list, guint pos, guint removed, guint added, gpointer data) {
+    stop_mouse();
     restore();
     rearm();
     list_screens();
@@ -204,7 +209,7 @@ static void sample_idle(gboolean ok, guint64 idle_ms) {
         rearm();
         update_status();
     }
-    if (ok && enabled() && !paused && !covered() && due(g_get_monotonic_time(),armed,interval,idle_ms))
+    if (!poll_id && ok && enabled() && !paused && !covered() && due(g_get_monotonic_time(),armed,interval,idle_ms))
         cover();
 }
 static void idle_reply(GObject *obj, GAsyncResult *result, gpointer data) {
@@ -298,6 +303,8 @@ static void add_brightness(AdwPreferencesGroup *group) {
     suffix(row(group,"内屏亮度",SUN),slider);
 }
 static void close_panel(void) {
+    end_mouse();
+    g_clear_pointer(&devices,g_hash_table_unref);
     if (refresh_id) g_source_remove(refresh_id);
     if (brightness_timer) { g_source_remove(brightness_timer); brightness_timer=0; }
     g_signal_handlers_disconnect_by_func(screens,changed,NULL);
@@ -310,7 +317,7 @@ static void activate(GApplication *application, gpointer data) {
         dark ? ADW_COLOR_SCHEME_FORCE_DARK : ADW_COLOR_SCHEME_FORCE_LIGHT);
     panel = GTK_WINDOW(adw_application_window_new(GTK_APPLICATION(app)));
     gtk_window_set_title(panel,"servertry");
-    gtk_window_set_default_size(panel,520,640);
+    gtk_window_set_default_size(panel,520,730);
     g_signal_connect(panel,"destroy",G_CALLBACK(close_panel),NULL);
     GtkWidget *layout = gtk_box_new(GTK_ORIENTATION_VERTICAL,0);
     adw_application_window_set_content(ADW_APPLICATION_WINDOW(panel),layout);
@@ -351,6 +358,8 @@ static void activate(GApplication *application, gpointer data) {
     g_signal_connect_swapped(automatic,"notify::active",G_CALLBACK(save_settings),NULL);
     g_signal_connect_swapped(duration,"value-changed",G_CALLBACK(save_settings),NULL);
     adw_preferences_group_set_description(g,"按 Esc 或双击左键恢复。纯黑仅遮挡画面，不会锁屏或阻止睡眠。");
+    init_idle();
+    mouse_controls();
     g=group_new("主机状态");
     add_brightness(g);
     uptime_row=row(g,"开机运行时间",UPTIME);
@@ -358,7 +367,6 @@ static void activate(GApplication *application, gpointer data) {
     screens=gdk_display_get_monitors(gdk_display_get_default());
     g_signal_connect(screens,"items-changed",G_CALLBACK(changed),NULL);
     list_screens();
-    init_idle();
     rearm();
     update_status();
     tick(NULL);
