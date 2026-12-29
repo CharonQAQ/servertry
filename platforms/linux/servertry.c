@@ -361,6 +361,7 @@ static void activate(GApplication *application, gpointer data) {
     adw_preferences_group_set_description(g,"按 Esc 或双击左键恢复。纯黑仅遮挡画面，不会锁屏或阻止睡眠。");
     init_idle();
     mouse_controls();
+    if(!smoke)monitor_lock();
     g=group_new("主机状态");
     add_brightness(g);
     uptime_row=row(g,"开机运行时间",UPTIME);

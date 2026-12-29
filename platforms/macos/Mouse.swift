@@ -130,6 +130,7 @@ final class MouseShare: NSObject, ObservableObject {
     private var receiving = false
     private var remote = ""
     private var timer:Timer?
+    private var lastPoll = Date()
     private var pad:MousePad?
     private var pointer = Pointer()
     private var parked = CGPoint.zero
@@ -147,6 +148,7 @@ final class MouseShare: NSObject, ObservableObject {
     func start(){
         guard !running else { return }
         message = "正在查找附近的电脑…"; running = true
+        lastPoll = Date()
         STStart(); changed?()
         let t = Timer(timeInterval:0.012,repeats:true) { [weak self] _ in self?.poll() }
         timer = t; RunLoop.main.add(t,forMode:.common)
@@ -173,6 +175,9 @@ final class MouseShare: NSObject, ObservableObject {
         incoming = false; STAllow()
     }
     private func poll(){
+        let now = Date()
+        guard now.timeIntervalSince(lastPoll) < 8 else { stop(); return }
+        lastPoll = now
         if receiving && !AXIsProcessTrusted() { stop(); return }
         for _ in 0..<128 {
             guard let raw = STNext() else { break }

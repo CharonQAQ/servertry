@@ -14,6 +14,21 @@ static int px, py, edge, wheel, held, home_x, home_y, dwell;
 static const int buttons[]={1,3,2};
 static double last_x,last_y;
 static guint poll_id;
+static gint64 last_poll;
+static void lock_changed(GDBusConnection *bus,const char *sender,const char *path,
+        const char *iface,const char *signal,GVariant *params,gpointer data){
+    gboolean locked=FALSE;
+    if(g_variant_is_of_type(params,G_VARIANT_TYPE("(b)")))g_variant_get(params,"(b)",&locked);
+    if(locked && poll_id)stop_mouse();
+}
+static void monitor_lock(void){
+    GDBusConnection *bus=g_application_get_dbus_connection(G_APPLICATION(app));
+    if(!bus)return;
+    const char *services[]={"org.gnome.ScreenSaver","org.freedesktop.ScreenSaver"};
+    for(unsigned i=0;i<G_N_ELEMENTS(services);i++)
+        g_dbus_connection_signal_subscribe(bus,NULL,services[i],"ActiveChanged",NULL,NULL,
+            G_DBUS_SIGNAL_FLAGS_NONE,lock_changed,NULL,NULL);
+}
 
 static void release_mouse(void) {
     if (entered && xtest) {
@@ -173,6 +188,9 @@ static void connect_device(GtkButton *btn,gpointer data){
         adw_action_row_set_subtitle(share_status,"正在连接…");
 }
 static gboolean poll_mouse(gpointer data){
+    gint64 now=g_get_real_time();
+    if(now-last_poll>8*G_USEC_PER_SEC){stop_mouse();return G_SOURCE_REMOVE;}
+    last_poll=now;
     for(int i=0;i<128;i++){
         g_autofree char *raw=STNext();if(!raw)break;
         g_auto(GStrv) f=g_strsplit(raw,"|",-1);
@@ -222,6 +240,7 @@ static gboolean poll_mouse(gpointer data){
 }
 static void toggle_discovery(void){
     if(poll_id){stop_mouse();return;}
+    last_poll=g_get_real_time();
     STStart();poll_id=g_timeout_add(12,poll_mouse,NULL);update_status();
     gtk_button_set_label(GTK_BUTTON(toggle_mouse),"停止");
     adw_action_row_set_subtitle(share_status,"正在查找附近的电脑…");
