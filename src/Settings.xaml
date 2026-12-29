@@ -148,7 +148,7 @@
      <Path Data="M9 6H22L19 11H6Z M9 13H22L19 18H6Z M9 20H19L16 23H7Z" Fill="{DynamicResource Inverse}"/>
     </Border>
     <TextBlock Text="servertry" FontSize="21" FontFamily="Segoe UI" FontWeight="Bold" Margin="9,-3,0,0" VerticalAlignment="Center"/>
-    <TextBlock Name="Version" Text="7.4.0" FontSize="12" Margin="9,2,0,0" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
+    <TextBlock Name="Version" Text="7.5.0" FontSize="12" Margin="9,2,0,0" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
    </StackPanel>
    <StackPanel Name="TitleActions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
     <Button Name="Minimize" Style="{StaticResource CaptionButton}" Height="54" Content="&#xE921;" AutomationProperties.Name="最小化" ToolTip="最小化"/>
@@ -447,7 +447,7 @@
       <CheckBox Name="WarnLink" Content="网络或外接电源变化时提醒"/>
       <TextBlock Style="{StaticResource Note}" Margin="0,5,0,0" Text="记录网络连接变化和供电切换。通知不会调整电源或结束进程。"/>
      </StackPanel></Border>
-     <Border Style="{StaticResource Box}"><DockPanel><TextBlock Text="7.4.0" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center"/><TextBlock Text="servertry" FontWeight="SemiBold"/></DockPanel></Border>
+     <Border Style="{StaticResource Box}"><DockPanel><TextBlock Text="7.5.0" DockPanel.Dock="Right" Style="{StaticResource Note}" VerticalAlignment="Center"/><TextBlock Text="servertry" FontWeight="SemiBold"/></DockPanel></Border>
     </StackPanel>
     <StackPanel Name="TasksPanel" Visibility="Collapsed">
      <Border Style="{StaticResource Box}">

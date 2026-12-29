@@ -22,7 +22,8 @@
 | 主机状态 | 资源、告警与历史 | 开机时长、磁盘余量 | 开机时长、磁盘余量 |
 | 登录启动 | 托盘 | 菜单栏 | 由桌面环境管理 |
 | 亮度 | 内屏和兼容的外接屏 | 使用系统控制中心 | 可选 brightnessctl 内屏背光 |
-| 独立虚拟屏接管、排布编辑、键鼠共享、远程避让、任务守护 | 支持 | 暂无 | 暂无 |
+| [局域网鼠标共享](#局域网键鼠共享) | 收发，Windows 之间可用键盘 | 收发 | X11 收发，Wayland 窗口内发送 |
+| 独立虚拟屏接管、排布编辑、远程避让、任务守护 | 支持 | 暂无 | 暂无 |
 
 ### macOS 与 Linux
 
@@ -92,16 +93,20 @@
 
 守护不结束无响应的进程，不重启电脑，不阻止关机。快速启动又退出、系统失去响应等情形可能无法捕获。暂停空闲计时不影响独立的守护和调光计划。
 
-### 局域网键鼠共享
+## 局域网键鼠共享
 
-1. 两台 Windows 10/11 电脑各运行一份相同版本的 servertry。可以共用 U 盘或受信任的共享文件夹中的同一个 EXE，无需另装服务。双方打开托盘里的「键鼠共享」页。仅连接同一 Wi-Fi 的其他设备不会被列出或受控。
-2. 在控制端选择对方电脑，点击「请求接入」。两端会显示同一组临时连接标识，无需输入地址或配对码。请当面核对标识和电脑名称，确认是自己发起的请求后，接收端点击「允许本次控制」。请求约 30 秒后过期。拒绝时点「断开」。
-3. 控制端拖动对方的屏幕方框到本机的上、下、左、右任一侧。每台电脑按一个整体桌面显示。将鼠标移到对应边缘停留片刻即可跨屏。如果 Windows 不允许自动激活窗口，点击「进入对方桌面」。
-4. 向相接的边缘移回或按 Esc 返回本机。按 F12、点击接收端提示条或关闭设置窗口都会结束连接。保持连接时可最小化设置。仅支持一次连接一台电脑，重新连接要重新允许。当前方向在本次打开窗口期间保留。
+1. 两台电脑都运行 servertry 7.5 或更新版本。Windows 打开「键鼠共享」，Mac 和 Linux 在「鼠标共享」点「发现设备」。两台 Windows 可共享键盘和鼠标。跨平台只共享鼠标，支持移动、左右中键、拖动和垂直滚动。
+2. 在控制端选择对方电脑，点击「请求接入」或「连接」。两端会显示同一组临时连接标识，无需输入地址或配对码。请当面核对标识和电脑名称，确认是自己发起的请求后，接收端点击「允许本次控制」。请求约 30 秒后过期。拒绝时点「断开」或「停止」。
+3. Windows 可拖动对方的屏幕方框，Mac 和 Linux 用「对方位置」选择上、下、左或右。Mac 以主屏为范围，Windows 和 X11 使用整体桌面。将鼠标移到对应边缘停留片刻即可跨屏。如果 Windows 不允许自动激活窗口，点击「进入对方桌面」。
+4. 向相接的边缘移回或按 Esc 返回本机。在控制窗口按 F12 可断开。接收端可点「停止」或关闭面板。保持连接时可最小化设置。仅支持一次连接一台电脑，重新连接要重新允许。当前方向在本次打开窗口期间保留。
+
+Mac 接收控制前请将 app 移入「应用程序」，在系统设置「隐私与安全性」中允许 servertry 使用「辅助功能」。若系统询问「本地网络」，请仅在可信网络允许。重新安装后可能需要重新授权。菜单栏鼠标图标可随时停止共享。
+Linux X11 使用 XTEST 接收操作。Wayland 仅能主动连接，在「进入桌面」打开的窗口内控制鼠标，移出窗口再移回可重新定位。Wayland 不接收控制，也不会自动跨屏。
+Mac 和 Linux 在发现与共享期间暂停自动纯黑。关闭面板、手动纯黑或显示器变化会中止共享。断开后需重新点击「发现设备」。
 
 只在发现时广播本机名称、连接端口和临时证书指纹。默认使用同一私有 IPv4 子网的 Wi-Fi 或以太网，优先使用 Wi-Fi，发现和连接端口为 UDP 与 TCP 41731。多个网卡、访客网络隔离、防火墙或禁止广播都可能导致无法互相发现。软件不会自动添加防火墙规则。仅在受信任的局域网开启。没有连接时，离开共享页将停止发现。
 
-两个实例使用双向 TLS 1.2 和本次发现的证书指纹，需在接收端明确授权。设备名和广播本身不能证明身份。只在控制窗口处于前台时转发按键，不记录按键内容，不传输画面、剪贴板或文件。普通 Windows 桌面可接收输入，系统保留组合键、管理员窗口、锁屏和安全桌面不提供控制保证。不会自动开启服务器模式或更改电源管理。
+两个实例使用双向 TLS 1.2 和本次发现的证书指纹，需在接收端明确授权。设备名和广播本身不能证明身份。仅两台 Windows 之间在控制窗口处于前台时转发按键，不记录按键内容，不传输画面、剪贴板或文件。普通 Windows 桌面可接收输入，系统保留组合键、管理员窗口、锁屏和安全桌面不提供控制保证。不会自动开启服务器模式或更改电源管理。
 
 ![键鼠共享界面示例](docs/share.png)
 
@@ -111,12 +116,12 @@ GitHub Actions 在各平台编译并测试，所有构建通过后才会为版�
 
 ### macOS
 
-安装 Xcode 和 Python 3，在有图形会话的 Mac 上运行 `bash platforms/macos/build.sh`。脚本使用 Swift 编译两个架构，合并并签名，检查通用架构、浅色和深色界面、计时与恢复。
+安装 Xcode、Go 1.22 或以上版本和 Python 3，在有图形会话的 Mac 上运行 `bash platforms/macos/build.sh`。脚本使用 Swift 编译两个架构，合并并签名，检查通用架构、浅色和深色界面、计时与恢复。
 
 ### Ubuntu 24.04
 
 ```bash
-sudo apt install build-essential pkg-config python3 libadwaita-1-dev libx11-dev libxss-dev xvfb xauth dbus-daemon desktop-file-utils fonts-noto-cjk
+sudo apt install build-essential pkg-config python3 libadwaita-1-dev libx11-dev libxss-dev libxtst-dev golang-go xvfb xauth dbus-daemon desktop-file-utils fonts-noto-cjk
 bash platforms/linux/build.sh
 ```
 
@@ -144,7 +149,8 @@ bash platforms/linux/build.sh
 - [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray#command-line-arguments) 通过公开命令行接口联动。仅识别当前用户标准安装目录中的运行实例。也可使用原生 [WMI 内屏亮度](https://learn.microsoft.com/en-us/windows/win32/wmicoreprov/wmimonitorbrightness) 和 [DDC/CI 外接屏控制](https://learn.microsoft.com/en-us/windows/win32/monitor/high-level-monitor-configuration-functions)。支持程度取决于显示器、驱动及连接方式。
 - 临时布局使用 [Windows SetDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdisplayconfig) 验证后再应用，不保存接管布局。
 - 键盘背光档位与驱动接口参考 [IdeaPad Keyboard Backlight](https://github.com/gonwan/ideapad-keyboard-backlight)，仅使用背光查询和档位设置。
-- 键鼠共享使用 [SslStream](https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream) 与 [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)，独立实现，不使用 ShareMouse 的服务或协议。
+- macOS 与 Linux 的共享传输层使用 Go 标准库。运行 `cd platforms/link` 和 `go test ./...` 可检查发现、双向认证、授权与消息格式。Windows 上还会用项目内的 C# 实现做双向回环测试。
+- Windows 键鼠共享使用 [SslStream](https://learn.microsoft.com/en-us/dotnet/api/system.net.security.sslstream) 与 [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)，独立实现，不使用 ShareMouse 的服务或协议。
 - 服务器模式需要 [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver/wiki/Installation) 的 MttVDD 设备。请按驱动项目说明安装和配置所需分辨率。显示器配置变化后可能需要重新试切。纯黑和调光无需虚拟驱动。
 - 独立项目，未捆绑第三方应用或驱动。为兼容旧版本，应用设置及验证记录仍保存在当前用户的 `HKCU\Software\ZhuangSi`。登录启动由用户选择。默认不启用自动接管、定时调光、全局亮度快捷键或原生 DDC/CI。
 
