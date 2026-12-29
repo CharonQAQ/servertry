@@ -27,7 +27,7 @@ Description: Native multi-display black screen and host dashboard
 EOF
 for mode in light dark; do
   if [[ "$mode" == dark && -n "${SERVERTRY_PREVIEW:-}" ]]; then export SERVERTRY_PREVIEW=linux-dark.png; fi
-  SERVERTRY_THEME=$mode GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none timeout 25 dbus-run-session -- xvfb-run -a "$dir/usr/bin/servertry" --smoke-test
+  SERVERTRY_THEME=$mode GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none timeout 25 dbus-run-session -- xvfb-run -a env SERVERTRY_XVFB_TEST=1 "$dir/usr/bin/servertry" --smoke-test
 done
 deb="dist/servertry-$version-linux-$arch.deb"
 dpkg-deb --root-owner-group --build "$dir" "$deb"

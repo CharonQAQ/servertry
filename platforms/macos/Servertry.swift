@@ -87,6 +87,7 @@ final class Host: NSObject, ObservableObject, NSApplicationDelegate {
                 NSApp.appearance = NSAppearance(named:.aqua)
                 enabled = false
             }
+            checkMouse()
             let gate = IdleGate(armed:10)
             precondition(!gate.due(now:60,idle:99,minutes:1,enabled:true))
             precondition(gate.due(now:70,idle:60,minutes:1,enabled:true))

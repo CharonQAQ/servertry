@@ -52,6 +52,7 @@ static gboolean on_key(GtkEventControllerKey *controller, guint key, guint code,
 static void on_click(GtkGestureClick *gesture, int n, double x, double y, gpointer data) {
     if (n == 2) restore();
 }
+static void update_status(void);
 static void stop_mouse(void);
 static void cover(void) {
     stop_mouse();
@@ -184,7 +185,7 @@ static void update_status(void) {
     gtk_button_set_label(GTK_BUTTON(pause_button),paused ? "恢复" : "暂停");
     adw_action_row_set_subtitle(idle_row,timer_ready ? "最小化窗口后继续计时" : "桌面未提供空闲时间，可手动纯黑");
     g_autofree char *summary = g_strdup_printf("空闲 %u 分钟后纯黑",interval);
-    adw_action_row_set_subtitle(status_row,!active ? "手动模式" : paused ? "计时已暂停" : summary);
+    adw_action_row_set_subtitle(status_row,poll_id ? "鼠标共享期间暂停自动纯黑" : !active ? "手动模式" : paused ? "计时已暂停" : summary);
 }
 static void save_settings(void) {
     interval = gtk_spin_button_get_value_as_int(duration);
@@ -387,6 +388,21 @@ static gboolean smoke_test(gpointer data) {
     g_assert_false(due(61000000,1000000,1,59999));
     g_assert_false(due(61000000,2000000,1,90000));
     g_assert_true(timer_ready);
+    g_assert_null(STNext());
+    if(g_getenv("SERVERTRY_XVFB_TEST")&&xtest){
+        receiving=TRUE;
+        for(int i=0;i<4;i++){
+            int dx[]={24,-24,0,0},dy[]={0,0,24,-24};
+            receive_frame(1,i,32768);
+            receive_frame(3,0,1);
+            receive_frame(2,dx[i],dy[i]);
+            g_assert_true(entered&&held==1);
+            receive_frame(3,0,0);
+            receive_frame(2,dx[i],dy[i]);
+            g_assert_false(entered||held);
+        }
+        receiving=FALSE;
+    }
     g_assert_true(gtk_widget_get_width(GTK_WIDGET(panel))>0);
     const char *file = g_getenv("SERVERTRY_PREVIEW");
     if (file) {

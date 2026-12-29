@@ -163,7 +163,7 @@ static void end_mouse(void){
 }
 static void stop_mouse(void){
     if(!poll_id)return;
-    end_mouse();clear_devices();
+    end_mouse();clear_devices();update_status();
     gtk_widget_hide(accept_mouse);gtk_widget_hide(GTK_WIDGET(placement));
     gtk_button_set_label(GTK_BUTTON(toggle_mouse),"发现设备");
     adw_action_row_set_subtitle(share_status,"已停止共享");
@@ -222,7 +222,7 @@ static gboolean poll_mouse(gpointer data){
 }
 static void toggle_discovery(void){
     if(poll_id){stop_mouse();return;}
-    STStart();poll_id=g_timeout_add(12,poll_mouse,NULL);
+    STStart();poll_id=g_timeout_add(12,poll_mouse,NULL);update_status();
     gtk_button_set_label(GTK_BUTTON(toggle_mouse),"停止");
     adw_action_row_set_subtitle(share_status,"正在查找附近的电脑…");
 }

@@ -36,13 +36,20 @@ private struct Pointer {
     var held = Set<Int>()
     var side:Int?
     var wheel = 0
+    var simulation = false
+    var lastClick:TimeInterval = 0
+    var lastPoint = CGPoint.zero
+    var lastButton = -1
+    var clickCount:Int64 = 0
     let buttons:[CGMouseButton] = [.left,.right,.center]
     func post(_ type:CGEventType,_ i:Int) {
-        CGEvent(mouseEventSource:nil,mouseType:type,mouseCursorPosition:p,mouseButton:buttons[i])?.post(tap:.cghidEventTap)
+        guard !simulation, let e = CGEvent(mouseEventSource:nil,mouseType:type,mouseCursorPosition:p,mouseButton:buttons[i]) else { return }
+        if type != .mouseMoved { e.setIntegerValueField(.mouseEventClickState,value:clickCount) }
+        e.post(tap:.cghidEventTap)
     }
     mutating func release() {
         for i in held { post([.leftMouseUp,.rightMouseUp,.otherMouseUp][i],i) }
-        held.removeAll(); side = nil; wheel = 0
+        held.removeAll(); side = nil; wheel = 0; lastButton = -1
     }
     mutating func receive(_ k:Int,_ a:Int,_ b:Int) {
         let r = CGDisplayBounds(CGMainDisplayID())
@@ -62,22 +69,50 @@ private struct Pointer {
             else {
                 post(.mouseMoved,0)
                 if [p.x >= r.maxX-1 && a>0,p.x <= r.minX && a<0,p.y >= r.maxY-1 && b>0,p.y <= r.minY && b<0][edge] {
-                    release(); STFrame(7,0,0)
+                    release(); if !simulation { STFrame(7,0,0) }
                 }
             }
         case 3:
-            if b == 1 && held.insert(a).inserted { post([.leftMouseDown,.rightMouseDown,.otherMouseDown][a],a) }
+            if b == 1 && held.insert(a).inserted {
+                let now = ProcessInfo.processInfo.systemUptime
+                let nearby = abs(lastPoint.x-p.x) <= 4 && abs(lastPoint.y-p.y) <= 4
+                let repeated = nearby && lastButton == a && now-lastClick <= NSEvent.doubleClickInterval
+                clickCount = repeated ? clickCount+1 : 1
+                lastButton = a; lastPoint = p; lastClick = now
+                post([.leftMouseDown,.rightMouseDown,.otherMouseDown][a],a)
+            }
             if b == 0 && held.remove(a) != nil { post([.leftMouseUp,.rightMouseUp,.otherMouseUp][a],a) }
         case 4:
             wheel += a
             if abs(wheel) >= 120 {
-                CGEvent(scrollWheelEvent2Source:nil,units:.line,wheelCount:1,wheel1:Int32(wheel/120),wheel2:0,wheel3:0)?.post(tap:.cghidEventTap)
+                if !simulation { CGEvent(scrollWheelEvent2Source:nil,units:.line,wheelCount:1,wheel1:Int32(wheel/120),wheel2:0,wheel3:0)?.post(tap:.cghidEventTap) }
                 wheel %= 120
             }
         case 6: release()
         default: break
         }
     }
+}
+
+// Exercise the actual pointer state machine without posting input or requesting permissions.
+func checkMouse() {
+    var mouse = Pointer()
+    mouse.simulation = true
+    precondition(STNext() == nil)
+    for edge in 0..<4 {
+        let dx = [24,-24,0,0][edge], dy = [0,0,24,-24][edge]
+        mouse.receive(1,edge,32768)
+        mouse.receive(3,0,1)
+        mouse.receive(2,dx,dy)
+        precondition(mouse.side == edge && mouse.held.contains(0))
+        mouse.receive(3,0,0)
+        mouse.receive(2,dx,dy)
+        precondition(mouse.side == nil && mouse.held.isEmpty)
+    }
+    mouse.receive(1,0,0)
+    mouse.receive(3,1,1)
+    mouse.receive(6,0,0)
+    precondition(mouse.held.isEmpty && mouse.side == nil)
 }
 
 struct MousePeer: Identifiable {
