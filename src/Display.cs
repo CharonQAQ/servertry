@@ -121,7 +121,7 @@ internal sealed class DisplayMap
     }
 }
 
-internal class DisplayApi
+internal partial class DisplayApi
 {
     [DllImport("user32.dll")] static extern int GetDisplayConfigBufferSizes(uint flags,out uint paths,out uint modes);
     [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint flags,ref uint paths,[Out]byte[] p,ref uint modes,[Out]byte[] m,IntPtr db);
@@ -237,6 +237,7 @@ internal static class NormalDisplay
 internal sealed class DisplayPlan
 {
     internal DisplayMap Original,Target;
+    internal int PanelScale,VirtualScale;
     internal string Reason,Summary;
     internal string Key {get{return Ready?Convert.ToBase64String(Encoding.UTF8.GetBytes(Original.Layout+">"+Target.Layout)):"";}}
     internal bool Ready {get{return Reason==null && Target!=null;}}
@@ -286,12 +287,14 @@ internal sealed class DisplayPlan
         var plan=new DisplayPlan();
         try{
             var active=plan.Original=api.Query(false);
+            if(active.PanelOnly)plan.PanelScale=api.Scale(active);
             var all=api.Query(true);
             var candidates=new List<int>();
             for(int i=0;i<all.Count;i++)
                 if(all.Kinds[i]=="VDD" && DisplayMap.Read(all.Paths,72*i+60)!=0)candidates.Add(i);
             plan.Summary="当前输出  ·  "+String.Join("、",active.Kinds.Distinct().Select(k=>k=="UU"?"UU 虚拟屏":k).ToArray())+
               (active.Has("内屏")?"  "+active.DesktopSize(Array.IndexOf(active.Kinds,"内屏")):"")+
+              (active.PanelOnly?(plan.PanelScale>0?"  ·  "+plan.PanelScale+"%":"  ·  缩放未知"):"")+
               "\n独立虚拟屏  ·  "+(active.PanelClone?"正在复制内屏":active.Has("VDD")?"正在输出":
                 candidates.Count>0?"已待命，未参与桌面输出":"未检测到可用的 MttVDD");
             if(api.Blocked()||active.Has("UU"))

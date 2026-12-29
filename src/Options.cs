@@ -198,6 +198,14 @@ internal sealed partial class OptionsForm
     bool CanSave {get{return CanNavigate && ReadTime()>0 && (liveEditable || ReadServer()>0);}}
     internal Action<LightOptions,int> Persist;
     string testedKey, inspectedKey;
+    int scaleIndex;
+    void PickScale(int delta){
+        scaleIndex=Math.Max(0,Math.Min(ScaleRange.Choices.Length-1,scaleIndex+delta));
+        Txt("ScaleValue").Text=scaleIndex==0?"保留原值":ScaleRange.Choices[scaleIndex]+"%";
+        Btn("ScaleLess").IsEnabled=scaleIndex>0;
+        Btn("ScaleMore").IsEnabled=scaleIndex<ScaleRange.Choices.Length-1;
+        if(delta!=0)MarkEdited();
+    }
     internal bool Inspecting {get{return Find<FrameworkElement>("RoutePanel").Visibility==Visibility.Visible;}}
     bool testing;
     string result="";
@@ -232,6 +240,10 @@ internal sealed partial class OptionsForm
         }
         SetTime(Math.Abs(duration));
         int server=Preferences.ServerMinutes();
+        scaleIndex=Array.IndexOf(ScaleRange.Choices,Preferences.VirtualScale());
+        PickScale(0);
+        Btn("ScaleLess").Click+=delegate{PickScale(-1);};
+        Btn("ScaleMore").Click+=delegate{PickScale(1);};
         Input("ServerMinutes").Text=Math.Abs(server).ToString();
         Box("ServerAuto").IsChecked=server>0 && RoutePolicy.Approved()!="";
         foreach(string k in new string[]{"Minutes","Seconds","ServerMinutes"}){
@@ -247,7 +259,8 @@ internal sealed partial class OptionsForm
         Btn("ServerLess").Click+=delegate{Input("ServerMinutes").Text=Math.Max(1,ReadServer()-1).ToString();};
         Btn("ServerMore").Click+=delegate{Input("ServerMinutes").Text=Math.Min(1440,ReadServer()+1).ToString();};
         Persist=delegate(LightOptions light,int minutes){
-            Preferences.Save(Seconds,Box("Login").IsChecked==true,WatchBlack,ControlBlack,minutes);
+            Preferences.Save(Seconds,Box("Login").IsChecked==true,WatchBlack,ControlBlack,minutes,
+                minutes==0?-1:ScaleRange.Choices[scaleIndex]);
             light.Save();
             SaveOperations();
         };
@@ -297,6 +310,7 @@ internal sealed partial class OptionsForm
                 "本机虚拟屏试切",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             testedKey=null;
             RouteBusy(true);
+            if(p.Original.PanelOnly)p.VirtualScale=ScaleRange.Choices[scaleIndex];
             try{OnRoute(p,true,false,false);}catch(Exception e){TrialEnded(null,e.Message);}
         };
         Btn("EnableRoute").Click+=delegate{
@@ -340,6 +354,7 @@ internal sealed partial class OptionsForm
             RouteBusy(true);
             Txt("RouteState").Text="正在启动服务器模式";
             Find<ScrollViewer>("PageScroll").ScrollToTop();
+            if(fresh.Original.PanelOnly)fresh.VirtualScale=ScaleRange.Choices[scaleIndex];
             try{OnRoute(fresh,false,reconnect,direct);}catch(Exception e){TrialEnded(null,e.Message);}
 
     }
@@ -376,6 +391,11 @@ internal sealed partial class OptionsForm
         Txt("Routes").SetResourceReference(TextBlock.ForegroundProperty,"Sub");
         var plan=DisplayPlan.Inspect(new DisplayApi());
         inspectedKey=plan.Key;
+        bool single=plan.Original!=null && plan.Original.PanelOnly;
+        Find<FrameworkElement>("ScalePicker").IsEnabled=single && plan.PanelScale>0;
+        Txt("ScaleNote").Text=!single?"仅从单内屏接管时可单独设置虚拟屏缩放。":
+            plan.PanelScale==0?"无法确认内屏缩放，本次不调整任何屏幕的缩放。":
+            "退出时恢复内屏原比例（当前 "+plan.PanelScale+"%）。保存后用于下次接管。";
         if(!plan.Ready || testedKey!=plan.Key)testedKey=null;
         Txt("Routes").Text=plan.Summary??"无法确认当前显示设备";
         Txt("RouteState").Text=!plan.Ready?"暂不可切换":testedKey!=null?"试切已结束，请核对原屏幕": "显示路径预检通过";
@@ -417,7 +437,8 @@ internal sealed partial class OptionsForm
             editable?"保存设置不会退出接管":"按住 1 + 2 + 3，再按 Esc 退出";
         Txt("RouteLabel").Text=(session.Direct?"直连测试":session.Reconnect?"回连检查":"正式接管 · 不限时")+"   ·   "+session.ElapsedText;
         Txt("RouteState").Text=session.Cancelled?"正在退出，核对原布局":state.Title;
-        Txt("Routes").Text=state.Detail;
+        Txt("Routes").Text=state.Detail+(session.ScaleSkipped?"\n虚拟屏缩放未核实，请检查 Windows 设置。":"");
+        Txt("ScaleNote").Text=session.Plan.PanelScale>0?"退出时恢复内屏缩放至 "+session.Plan.PanelScale+"%。":"本次未记录内屏缩放。";
         Txt("Routes").SetResourceReference(TextBlock.ForegroundProperty,state.Warning?"Inverse":"Sub");
         var card=Find<Border>("StatusCard");
         card.SetResourceReference(Border.BackgroundProperty,state.Warning?"Ink":"Tile");

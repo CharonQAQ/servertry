@@ -147,6 +147,7 @@ internal static class ExternalLights {
     struct Panel {internal IntPtr Handle;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]internal string Name;}
     [StructLayout(LayoutKind.Sequential)]struct Point{internal int X,Y;}
     [DllImport("user32.dll")]static extern IntPtr MonitorFromPoint(Point p,uint flags);
+    internal static IntPtr PrimaryMonitor(){return MonitorFromPoint(new Point(),0);}
     [DllImport("dxva2.dll")]static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr h,out uint count);
     [DllImport("dxva2.dll")]static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr h,uint count,[Out]Panel[] panels);
     [DllImport("dxva2.dll")]static extern bool DestroyPhysicalMonitors(uint count,[In]Panel[] panels);

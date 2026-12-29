@@ -6,6 +6,18 @@ class FakeApi : DisplayApi
 {
     internal bool remote,noDriver,failValidation,fail1,fail2,fail3,deny,ignoreChange;
     internal int writes,saves;
+    internal int panelScale=200,virtualScale=100,scaleWrites;
+    internal bool ignoreScale;
+    internal override int Scale(DisplayMap map){return map.PanelOnly?panelScale:map.OnlyVdd?virtualScale:0;}
+    internal override bool SetScale(DisplayMap map,int percent){
+        if(remote || !map.SameSnapshot(current) || !(map.PanelOnly || map.OnlyVdd))throw new Exception("unsafe scale target");
+        scaleWrites++;
+        if(!ignoreScale){
+            if(map.PanelOnly)panelScale=percent;
+            else virtualScale=percent;
+        }
+        return true;
+    }
     internal override int SavePanel(DisplayMap panel){
         if(!panel.PanelOnly || !panel.PanelMatches(current) || remote)return 87;
         saves++;return 0;
@@ -73,9 +85,50 @@ class FakeApi : DisplayApi
 }
 class Tests {
     static void Check(bool b,string name){if(!b)throw new Exception(name);Console.WriteLine("PASS "+name);}
+    static void Scales(){
+        int offset;
+        var panel=new ScaleRange(-4,-2,3,144);
+        Check(panel.Current==150 && panel.Offset(200,out offset) && offset==0 &&
+            panel.Offset(100,out offset) && offset==-4 && !panel.Offset(350,out offset),"native panel step range");
+        Check(new ScaleRange(-1,0,2,120).Offset(175,out offset) && offset==2 &&
+            new ScaleRange(-4,-2,3,192).Current==0 && new ScaleRange(-4,0,3,153).Current==0 &&
+            new ScaleRange(Int32.MinValue,0,3,96).Current==0,"different recommendations and conflicting data");
+        var api=new FakeApi();
+        var plan=DisplayPlan.Inspect(api);
+        Check(plan.PanelScale==200 && plan.Summary.Contains("200%") && api.scaleWrites==0,"snapshot is read only");
+        plan.VirtualScale=150;
+        int result=RouteWorker.Execute(api,plan,delegate{
+            if(!api.current.OnlyVdd || api.virtualScale!=150 || api.panelScale!=200)return 12;
+            api.panelScale=150;
+            return RouteWorker.Interrupted;
+        });
+        Check(result==15 && api.current.PanelOnly && api.panelScale==200 && api.virtualScale==150 && api.scaleWrites==2,
+            "hotkey interruption restores 200% independently from 150% virtual");
+        Check(RouteWorker.Restore(api,plan)==0 && api.scaleWrites==2,"matching scale avoids writes");
+        api.panelScale=175;
+        Check(RouteWorker.Execute(api,plan,()=>0)==11 && api.scaleWrites==2,"cancel stale snapshot");
+        plan=DisplayPlan.Inspect(api);
+        api.panelScale=100;
+        Check(RouteWorker.FollowRelease(api,plan,out result) && result==0 && api.panelScale==175,
+            "deferred UU release restores user choice, not a constant");
+        api.panelScale=150;api.ignoreScale=true;
+        Check(RouteWorker.Restore(api,plan)==RouteWorker.ScaleUnverified && api.scaleWrites==4,"ineffective write warns without retries");
+        api.remote=true;
+        Check(RouteWorker.Restore(api,plan)==RouteWorker.ScaleUnverified && api.scaleWrites==4,"avoid remote owner");
+        api=new FakeApi{panelScale=0};
+        plan=DisplayPlan.Inspect(api);plan.VirtualScale=150;
+        Check(RouteWorker.Execute(api,plan,()=>0)==0 && api.scaleWrites==0,"unknown DPI skips both scale writes");
+        api=new FakeApi();
+        plan=DisplayPlan.Inspect(api);
+        Check(RouteWorker.Execute(api,plan,()=>0)==0 && api.scaleWrites==0,"default retains virtual preference");
+        plan.VirtualScale=125;
+        api.current=FakeApi.Triple();
+        Check(!RouteScale.Apply(api,plan,false) && !RouteScale.Apply(api,plan,true) && api.scaleWrites==0,"reject mixed display paths");
+    }
     static int Main(string[] args){
         try{
         if(args.Length>0 && args[0]=="--display-worker")return RouteWorker.Run();
+        Scales();
 
         var vdd=FakeApi.Map("VDD"); vdd.Keys[0]=@"ROOT\DISPLAY\0000:83886336:VDD";
         var hybrid=new DisplayPlan{Original=FakeApi.Map("内屏"),Target=vdd};

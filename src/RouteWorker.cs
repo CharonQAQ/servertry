@@ -52,7 +52,7 @@ internal static class RouteWorker
 {
     internal const int ReconnectLimitMs=10*60*1000, DirectLimitMs=90000, ClickGraceMs=15000;
     static volatile bool received;
-    internal const int Success=0, Refused=11, Failed=12, Changed=13, RecoveryNeeded=14, Interrupted=15;
+    internal const int Success=0, Refused=11, Failed=12, Changed=13, RecoveryNeeded=14, Interrupted=15, ScaleUnverified=16;
     static volatile bool stop;
     static int panelCommand;
     static int pulse;
@@ -77,11 +77,15 @@ internal static class RouteWorker
             if(command!="test" && command!="idle" && command!="reconnect" && command!="direct")return Refused;
             string expected=Console.ReadLine();
             if(String.IsNullOrEmpty(expected) || (command!="test" && RoutePolicy.Approved()!=expected))return Refused;
+            int panelScale,virtualScale;
+            if(!Int32.TryParse(Console.ReadLine(),out panelScale) || !Int32.TryParse(Console.ReadLine(),out virtualScale)
+                || Array.IndexOf(ScaleRange.Choices,virtualScale)<0)return Refused;
             pulse=Environment.TickCount;
             new Thread(Listen){IsBackground=true}.Start();
             var api=new DisplayApi();
             var plan=DisplayPlan.Inspect(api);
-            if(!plan.Ready || plan.Key!=expected || End())return Refused;
+            if(!plan.Ready || plan.Key!=expected || plan.PanelScale!=panelScale || End())return Refused;
+            plan.VirtualScale=virtualScale;
             var elapsed=Stopwatch.StartNew();
             return Execute(api,plan,delegate{
                 Console.WriteLine("ready");Console.Out.Flush();
@@ -104,7 +108,7 @@ internal static class RouteWorker
         long nextCheck=1000;
         uint last=0;
         if(trial && !Idle.TryRead(out last))return Interrupted;
-        bool uuOwned=false,mirroring=false;
+        bool uuOwned=false,mirroring=false,rescale=false;
         int stable=0,errors=0;
         while(true){
             Thread.Sleep(200);
@@ -117,7 +121,7 @@ internal static class RouteWorker
                     if(desired!=mirroring && !uuOwned && RoutePolicy.Approved()==plan.Key)
                         success=SwitchPanel(api,plan,desired,End);
                 }catch(Exception){}
-                if(success)mirroring=desired;
+                if(success){mirroring=desired;rescale=!desired;}
                 Report(success?(desired?"panel-on":"panel-off"):"panel-failed",0);
                 lastLayout="";nextCheck=0;
             }
@@ -157,12 +161,16 @@ internal static class RouteWorker
                     if(left!=previous){Report("grace="+left,0);previous=left;}
                 }
                 if(!trial && current.Has("UU")){
-                    mirroring=false;uuOwned=true;stable=0;
+                    mirroring=false;uuOwned=true;stable=0;rescale=true;
                     continue;
                 }
                 if(mirroring && plan.Mirrored(current)){stable=0;continue;}
                 if(plan.IsTarget(current)){
                     mirroring=false;
+                    if(rescale && !api.Blocked() && !End()){
+                        rescale=false;
+                        ApplyVirtualScale(api,plan);
+                    }
                     if(uuOwned)Report("vdd-owner",0);
                     uuOwned=false;stable=0;
                     continue;
@@ -219,8 +227,12 @@ internal static class RouteWorker
             api.Query(false).Layout==plan.Original.Layout && !End() && !api.Blocked() &&
             api.Config(plan.Target,true,plan.AutomaticMode)==0;
     }
+    static void ApplyVirtualScale(DisplayApi api,DisplayPlan plan){
+        if(plan.VirtualScale>0)Report(RouteScale.Apply(api,plan,false)?"scale-ok":"scale-skipped",0);
+    }
     internal static int Execute(DisplayApi api,DisplayPlan plan,Func<int> wait){
         if(!plan.Ready || api.Blocked() || !plan.Original.Restored(api.Query(false)))return Refused;
+        if(plan.Original.PanelOnly && plan.PanelScale!=api.Scale(plan.Original))return Refused;
         int code=Failed;
         bool applied=false;
         try{
@@ -239,6 +251,7 @@ internal static class RouteWorker
                     if(!plan.AutomaticMode && now.DesktopSize(0)!=plan.Target.DesktopSize(0)){
                         reason="size-mismatch";continue;
                     }
+                    ApplyVirtualScale(api,plan);
                     code=wait();break;
                 }
                 reason="paths-"+String.Join("+",now.Kinds);
@@ -256,6 +269,11 @@ internal static class RouteWorker
     }
     internal static int Restore(DisplayApi api,DisplayPlan plan){
         if(plan==null || !plan.Ready)return Refused;
+        int result=RestoreLayout(api,plan);
+        if(result==Success && !RouteScale.Apply(api,plan,true))return ScaleUnverified;
+        return result;
+    }
+    static int RestoreLayout(DisplayApi api,DisplayPlan plan){
         try{
             var now=api.Query(false);
             if(plan.KnownClone(now) || plan.Mirrored(now))return RestorePanel(api,plan);
@@ -334,16 +352,10 @@ internal static class RouteWorker
         if(api.Blocked())return false;
         var current=api.Query(false);
         if(current.Has("UU"))return false;
-        if(plan.KnownClone(current)){
-            result=RestorePanel(api,plan);
-            return !api.Blocked();
-        }
-        if(current.Layout==plan.Original.Layout){
-            result=plan.Original.Restored(current)?Success:RestoreSize(api,plan.Original);
-            return !api.Blocked();
-        }
-        if(plan.IsTarget(current) && !api.Blocked())
+        if(plan.KnownClone(current) || plan.Mirrored(current) || current.Layout==plan.Original.Layout || plan.IsTarget(current)){
             result=Restore(api,plan);
+            return !api.Blocked();
+        }
         return true;
     }
 }
@@ -371,7 +383,7 @@ internal sealed class RouteSession
         }catch(Exception){return false;}
     }
     internal volatile bool UuOwns, SawUU;
-    internal volatile bool SwitchingPanel,PanelFailed;
+    internal volatile bool SwitchingPanel,PanelFailed,ScaleSkipped;
     internal int NextBrightness=-1;
     internal bool CanSwitchPanel {
         get{return !Trial && !Reconnect && Switched && !Cancelled && !UuOwns && !SwitchingPanel &&
@@ -416,6 +428,7 @@ internal sealed class RouteSession
         Child=new Process{StartInfo=info};
         Child.OutputDataReceived+=delegate(object sender,DataReceivedEventArgs e){
             if(e.Data=="ready")activated=true;
+            else if(e.Data=="scale-skipped" || e.Data=="scale-ok")ScaleSkipped=e.Data=="scale-skipped";
             else if(e.Data=="panel-failed"){PanelFailed=true;SwitchingPanel=false;}
             else if(e.Data=="panel-on" || e.Data=="panel-off"){Output=OutputState.Pending;}
             else if(e.Data=="uu-owner"){UuOwns=true;SawUU=true;}
@@ -437,6 +450,8 @@ internal sealed class RouteSession
             Child.StandardInput.AutoFlush=true;
             Child.StandardInput.WriteLine(reconnect?(Direct?"direct":"reconnect"):test?"test":"idle");
             Child.StandardInput.WriteLine(plan.Key);
+            Child.StandardInput.WriteLine(plan.PanelScale);
+            Child.StandardInput.WriteLine(plan.VirtualScale);
             if(!test){
                 uiPulse=new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Input);
                 uiPulse.Interval=TimeSpan.FromMilliseconds(400);
@@ -467,7 +482,7 @@ internal sealed class RouteSession
         code=Child.ExitCode;
         Child.Dispose();
         if(code==RouteWorker.RecoveryNeeded || (code!=RouteWorker.Success && code!=RouteWorker.Changed &&
-          code!=RouteWorker.Refused && code!=RouteWorker.Interrupted)){
+          code!=RouteWorker.Refused && code!=RouteWorker.Interrupted && code!=RouteWorker.ScaleUnverified)){
             int recovery=RouteWorker.Restore(new DisplayApi(),Plan);
             if(recovery!=RouteWorker.Success)code=recovery;
         }

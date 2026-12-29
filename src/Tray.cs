@@ -58,7 +58,13 @@ internal static class Preferences
             return n!=0 && n>=-1440 && n<=1440 ? n : -15;
         }
     }
-    internal static void Save(int seconds, bool login, bool watchBlack, bool controlBlack, int serverMinutes=0)
+    internal static int VirtualScale(){
+        using(var key=Registry.CurrentUser.OpenSubKey(SettingsKey)){
+            object n=key==null?null:key.GetValue("VirtualScale");
+            return n is int && Array.IndexOf(ScaleRange.Choices,(int)n)>=0?(int)n:0;
+        }
+    }
+    internal static void Save(int seconds, bool login, bool watchBlack, bool controlBlack, int serverMinutes=0,int virtualScale=-1)
     {
         if (seconds == 0 || seconds < -86400 || seconds > 86400)
             throw new ArgumentOutOfRangeException("seconds");
@@ -81,6 +87,7 @@ internal static class Preferences
             key.SetValue("WatchBlack", watchBlack?1:0, RegistryValueKind.DWord);
             key.SetValue("ControlBlack", controlBlack?1:0, RegistryValueKind.DWord);
             if(serverMinutes!=0)key.SetValue("ServerMinutes",serverMinutes,RegistryValueKind.DWord);
+            if(Array.IndexOf(ScaleRange.Choices,virtualScale)>=0)key.SetValue("VirtualScale",virtualScale,RegistryValueKind.DWord);
         }
     }
 
@@ -512,6 +519,7 @@ internal sealed partial class TrayApp : ApplicationContext
             var api=new DisplayApi();
             var plan=DisplayPlan.Inspect(api);
             if(plan.Ready && plan.Key==RoutePolicy.Approved()){
+                if(plan.Original.PanelOnly)plan.VirtualScale=Preferences.VirtualScale();
                 StartServer(plan,false,false);
                 return;
             }
@@ -566,12 +574,13 @@ internal sealed partial class TrayApp : ApplicationContext
             if(result==RouteWorker.Success && done.Reason=="manual")ApplyPanelPreset(done);
             paused=true;Rearm();
             string line=RoutePolicy.RecordCheck((done.Direct?"直连测试 · ":"")+"UU 释放显示 · "+(result==RouteWorker.Success?
-                "原屏幕与分辨率已恢复":"未能确认原分辨率，请核对显示设置"));
+                "原屏幕与分辨率已恢复":result==RouteWorker.ScaleUnverified?ScaleWarning:"未能确认原分辨率，请核对显示设置"));
             if(result!=RouteWorker.Success)tray.ShowBalloonTip(6000,"servertry",line,ToolTipIcon.Warning);
             if(options!=null){if(options.Inspecting)options.ScanRoute(line);options.CheckResult(line);}
         }catch(Exception){releaseStable=0;}
     }
 
+    const string ScaleWarning="内屏已接入，缩放未核实。请检查 Windows 设置中的「系统 → 屏幕」。";
     void CheckRoute()
     {
         int code;
@@ -586,7 +595,7 @@ internal sealed partial class TrayApp : ApplicationContext
             if(done.Switched)try{
                 var api=new DisplayApi();
                 var current=api.Query(false);
-                if(current.Has("UU") || (api.Blocked() && !done.Plan.Original.Restored(current)))releasedTest=done;
+                if(current.Has("UU") || (api.Blocked() && (code==RouteWorker.ScaleUnverified || !done.Plan.Original.Restored(current))))releasedTest=done;
             }catch(Exception){if(done.SawUU)releasedTest=done;}
         }
         Rearm();
@@ -610,6 +619,7 @@ internal sealed partial class TrayApp : ApplicationContext
                     outcome="已保留 UU 显示";
                     releasedTest=done;
                 }
+                else if(code==RouteWorker.ScaleUnverified)outcome=ScaleWarning;
                 else if(done.Plan.Original.Restored(now))outcome="原屏幕与分辨率已恢复";
                 else if(now.Physical)outcome="实体屏已接入，请核对布局";
             }catch(Exception){}
@@ -624,16 +634,17 @@ internal sealed partial class TrayApp : ApplicationContext
                 bool ok=code==RouteWorker.Success && done.Switched && !done.Cancelled;
                 options.TrialEnded(ok?done.Plan.Key:null,ok?
                     "只有确认实体屏恢复、桌面显示正常，才点击“确认恢复并启用”。":
+                    code==RouteWorker.ScaleUnverified?ScaleWarning:
                     done.Reason=="input"?"检测到键鼠操作，已提前结束试切。":
                     "试切未完成。未启用新的接管配置。（"+code+" "+done.Reason+"）");
             }
         }else{
             bool normal=code==RouteWorker.Success || (code==RouteWorker.Interrupted && done.Reason=="manual");
             if(normal && releasedTest==null && done.Reason=="manual")ApplyPanelPreset(done);
-            if(!normal && releasedTest==null)SuspendRoute(done.Reason=="heartbeat-timeout"?
+            if(!normal && releasedTest==null)SuspendRoute(code==RouteWorker.ScaleUnverified?ScaleWarning:done.Reason=="heartbeat-timeout"?
                 "界面失去响应，接管已停止。请核对内屏。":"接管已停止，请检查实体屏和显示布局。");
             if(options!=null && (options.Inspecting || options.RouteActive))
-                options.TrialEnded(null,releasedTest!=null?"等待 UU 释放显示。":normal?"已退出服务器模式，自动计时暂停。":"接管已中止，请检查实体屏。");
+                options.TrialEnded(null,releasedTest!=null?"等待 UU 释放显示。":code==RouteWorker.ScaleUnverified?ScaleWarning:normal?"已退出服务器模式，自动计时暂停。":"接管已中止，请检查实体屏。");
         }
         RefreshStatus(0);
         if(code==RouteWorker.RecoveryNeeded)
