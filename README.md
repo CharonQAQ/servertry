@@ -1,10 +1,46 @@
 # servertry
 
-把固定位置的 Windows 笔记本用作远程主机。托盘面板可以调节显示器、覆盖纯黑画面，或让已验证的独立虚拟屏接管桌面。
+把固定位置的笔记本用作远程主机。查看主机状态，手动或按空闲时长遮挡屏幕。Windows 版还可以调节多台显示器，让独立虚拟屏接管桌面。
 
-[下载 Windows x64 版](https://github.com/CharonQAQ/servertry/releases/latest) · [使用指南](docs/Guide.txt) · [构建与测试](#构建与测试)
+[下载最新版本](https://github.com/CharonQAQ/servertry/releases/latest) · [Windows 使用指南](docs/Guide.txt) · [构建与测试](#构建与测试)
 
-在发布页下载文件名以 `-windows.zip` 结尾的压缩包，解压后运行 `servertry.exe`。首次试切请留在电脑旁。同时按住 **1、2、3**，再按 **Esc** 可退出服务器模式。
+| 桌面系统 | 发布包后缀 | 打开方式 |
+| --- | --- | --- |
+| Windows 10/11 x64 | `-windows.zip` | 解压并运行 `servertry.exe`，点击托盘图标 |
+| macOS 13 及以上，Apple 芯片和 Intel 通用 | `-macos-universal.zip` | 将解压得到的 app 移到「应用程序」，点击菜单栏月亮图标 |
+| Ubuntu 24.04，Intel / AMD 64 位 | `-linux-amd64.deb` | 用应用中心安装，从应用列表启动 |
+| Ubuntu 24.04，ARM64 | `-linux-arm64.deb` | 同上 |
+
+**按 Esc 或双击左键恢复纯黑遮罩。** 如果远程软件也捕获了遮罩，请在远端按 Esc。遮罩不锁屏、不关闭背光、不修改睡眠策略。第一次使用请在电脑旁确认恢复方式。
+
+## 功能范围
+
+| 功能 | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| 多屏纯黑、暂停计时、显示器列表 | 支持 | 支持 | 支持，窗口位置取决于桌面环境 |
+| 空闲后自动纯黑 | 支持 | 支持 | X11 或提供空闲时间接口的 GNOME Wayland |
+| 主机状态 | 资源、告警与历史 | 开机时长、磁盘余量 | 开机时长、磁盘余量 |
+| 登录启动 | 托盘 | 菜单栏 | 由桌面环境管理 |
+| 亮度 | 内屏和兼容的外接屏 | 使用系统控制中心 | 可选 brightnessctl 内屏背光 |
+| 独立虚拟屏接管、排布编辑、键鼠共享、远程避让、任务守护 | 支持 | 暂无 | 暂无 |
+
+### macOS 与 Linux
+
+| macOS · SwiftUI | Linux · GTK 4 |
+| --- | --- |
+| ![macOS 面板](docs/macos.png) | ![Linux 面板](docs/linux-dark.png) |
+
+[macOS 深色预览](docs/macos-dark.png) · [Linux 浅色预览](docs/linux.png)
+
+两个面板都跟随桌面深浅主题。自动纯黑默认关闭，等待时间可设为 1 到 1440 分钟。屏幕列表变化时会解除遮罩。远程使用时可先暂停计时。
+
+**macOS** 关闭面板后菜单栏继续运行。「登录时启动」若需要批准，请查看系统登录项。发布包只有 ad hoc 签名，未经 Apple 公证，系统可能阻止打开。没有受信任的签名时可审阅源码并自行编译。
+
+**Linux** 最小化后继续计时，关闭面板会退出。应用菜单支持「立即纯黑」和「恢复画面」，也可用 `servertry --black` 和 `servertry --restore`。Wayland 下窗口位置和全屏行为由合成器决定。如果桌面未提供可靠的空闲时间，自动开关会停用。安装 brightnessctl 并检测到背光设备时可拖动滑块，写入需要当前用户有设备权限。应用不会提权。
+
+## Windows 桌面
+
+首次试切请留在电脑旁。同时按住 **1、2、3**，再按 **Esc** 可退出服务器模式。
 
 | 浅色 | 深色 |
 | --- | --- |
@@ -70,6 +106,23 @@
 ![键鼠共享界面示例](docs/share.png)
 
 ## 构建与测试
+
+GitHub Actions 在各平台编译并测试，所有构建通过后才会为版本标签发布四个包和 `SHA256SUMS.txt`。工作流见 [desktop.yml](.github/workflows/desktop.yml)。Windows 包的使用说明单独收录在 [Guide.txt](docs/Guide.txt)。
+
+### macOS
+
+安装 Xcode 和 Python 3，在有图形会话的 Mac 上运行 `bash platforms/macos/build.sh`。脚本使用 Swift 编译两个架构，合并并签名，检查通用架构、浅色和深色界面、计时与恢复。
+
+### Ubuntu 24.04
+
+```bash
+sudo apt install build-essential pkg-config python3 libadwaita-1-dev libx11-dev libxss-dev xvfb xauth dbus-daemon desktop-file-utils fonts-noto-cjk
+bash platforms/linux/build.sh
+```
+
+脚本在 Xvfb 中运行界面测试，再按本机架构生成 deb 包。两种平台的产物都在 `dist/`。
+
+### Windows
 
 面向 Windows 10/11 x64。需要 .NET Framework 4.8、Windows PowerShell 5.1 或 PowerShell 7。脚本使用系统自带的 C# 编译器，无需下载 NuGet 包。在解压后的项目目录执行以下命令。
 
